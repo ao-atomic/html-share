@@ -41,7 +41,9 @@ p{margin:0 0 12px}
 code,pre,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
 :not(pre)>code{background:var(--surface-2);padding:1px 6px;border-radius:5px}
 .setup{margin:18px 0}
-.setup pre{white-space:pre-wrap;font-size:13.5px}
+.setup pre{white-space:pre-wrap;font-size:13.5px;padding-right:96px}
+.codebox{position:relative}
+.copy-in{position:absolute;top:8px;right:8px;background:var(--surface);gap:6px}
 pre{background:var(--surface-2);border:1px solid var(--line);padding:14px 16px;border-radius:10px;overflow:auto;line-height:1.6;margin:8px 0 4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .muted{color:var(--muted)}
@@ -1224,13 +1226,13 @@ export function helpPage(user: User | null, origin: string): string {
 <p class="lead">HTML を 1 つのファイルで置き、メールアドレスか共有グループに共有します。中身を直すと、開いている人の画面も数秒で変わります。</p>
 <section class="panel setup" id="setup">
 <div class="ph"><span class="gicon">${ICON.spark}</span><div><h2>環境構築</h2><p>Claude Code に HTML を直してもらう使い方を推奨します。直すたびに、共有した相手の画面も自動で新しくなります。初回設定として、Claude Code から HTML Share を使えるようにしてください。</p></div></div>
-<pre id="setup-text">html-share を使えるようにして。
+<div class="codebox"><button type="button" class="btn sm copy-in" id="copy-setup">${ICON.copy}<span class="lab">コピー</span></button><pre id="setup-text">html-share を使えるようにして。
 1. \`npm i -g github:ao-atomic/html-share\` で CLI を入れる（Node.js 22 以上）
 2. \`html-share setup --server ${o}\` を実行する（ブラウザが開くので、私が Google でログインして「許可する」を押す）
 3. 終わったら、私が Claude Code に打つ次の 2 行を案内する
    /plugin marketplace add ao-atomic/html-share
-   /plugin install html-share@html-share</pre>
-<button type="button" class="btn primary" id="copy-setup">${ICON.link}<span class="lab">コピー</span></button>
+   /plugin install html-share@html-share</pre></div>
+
 </section>
 <details class="more-howto">
 <summary>くわしい手順</summary>
