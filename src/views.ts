@@ -519,6 +519,13 @@ async function copyText(text, btn) {
 // ---- 宛先（メール・共有グループ）の候補つきチップ入力 ----
 let contactsP = null;
 function loadContacts(force) { if (!contactsP || force) contactsP = api("GET", "/api/contacts").catch((e) => { contactsP = null; throw e; }); return contactsP; }
+// 前に共有した人を先に、そのあとに社内の名簿の人を出す（名前でも引ける）
+function peopleCands(c) {
+  const names = new Map((c.directory || []).map((p) => [p.email, p.name]));
+  const recent = (c.emails || []).map((e) => ({ type: "email", value: e, name: names.get(e), sub: names.get(e) }));
+  const seen = new Set(c.emails || []);
+  return recent.concat((c.directory || []).filter((p) => !seen.has(p.email)).map((p) => ({ type: "email", value: p.email, name: p.name, sub: p.name, dir: true })));
+}
 function chipInput(opt) {
   const tokens = [];
   const input = h("input", { class: "chip-in", type: "text", placeholder: opt.placeholder, autocomplete: "off", spellcheck: "false", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-label": opt.placeholder });
@@ -540,8 +547,8 @@ function chipInput(opt) {
     for (const t of tokens) {
       const bad = isBad(t);
       box.insertBefore(h("span", { class: "tok" + (bad ? " bad" : ""), title: bad ? "メールアドレスの形が正しくありません" : (t.type === "group" ? groupTip(t) : t.value) },
-        avatar(label(t), { group: t.type === "group", size: "xs" }),
-        h("span", { class: "tok-t" }, label(t) + (t.type === "group" ? "（" + t.count + " 人）" : "")),
+        avatar(t.name || label(t), { group: t.type === "group", size: "xs" }),
+        h("span", { class: "tok-t" }, (t.type === "email" && t.name ? t.name : label(t)) + (t.type === "group" ? "（" + t.count + " 人）" : "")),
         h("button", { type: "button", class: "tok-x", "aria-label": label(t) + " を取り消す", html: svgAt("x", 14), onclick: (e) => { e.stopPropagation(); tokens.splice(tokens.indexOf(t), 1); render(); input.focus(); } })), input);
     }
     input.placeholder = tokens.length ? "" : opt.placeholder;
@@ -570,7 +577,7 @@ function chipInput(opt) {
   function showList() {
     const q = input.value.trim().toLowerCase();
     let c = cands();
-    if (q) c = c.filter((x) => label(x).toLowerCase().includes(q));
+    if (q) c = c.filter((x) => (label(x) + " " + (x.name || "") + " " + (x.sub || "")).toLowerCase().includes(q));
     items = c.slice(0, 8);
     if (!items.length) { hideList(); return; }
     if (q) { const ex = items.findIndex((x) => label(x).toLowerCase() === q); active = ex >= 0 ? ex : (EMAIL_RE.test(q) ? -1 : 0); }
@@ -581,10 +588,11 @@ function chipInput(opt) {
     list.replaceChildren();
     let lastType = null;
     items.forEach((it, i) => {
-      if (it.type !== lastType) { list.append(h("div", { class: "sg-h" }, it.type === "group" ? "共有グループ" : "前に共有した人")); lastType = it.type; }
+      const kind = it.type === "group" ? "共有グループ" : it.dir ? "社内の人" : "前に共有した人";
+      if (kind !== lastType) { list.append(h("div", { class: "sg-h" }, kind)); lastType = kind; }
       list.append(h("div", { class: "sg" + (i === active ? " on" : ""), title: it.type === "group" ? groupTip(it) : null, role: "option", "aria-selected": i === active ? "true" : "false", onmousedown: (e) => { e.preventDefault(); pick(i); } },
-        avatar(label(it), { group: it.type === "group", size: "md" }),
-        h("div", { class: "sg-t" }, h("div", null, label(it)), it.sub ? h("div", { class: "sg-s" }, it.sub) : null)));
+        avatar(it.name || label(it), { group: it.type === "group", size: "md" }),
+        h("div", { class: "sg-t" }, h("div", null, it.type === "email" && it.name ? it.name : label(it)), (it.type === "email" && it.name ? it.value : it.sub) ? h("div", { class: "sg-s" }, it.type === "email" && it.name ? it.value : it.sub) : null)));
     });
     const on = list.querySelector(".sg.on"); if (on) on.scrollIntoView({ block: "nearest" });
   }
@@ -633,7 +641,7 @@ function openShare(doc, onChange) {
   const ci = chipInput({
     placeholder: "メールアドレスか共有グループ名を入力",
     getCandidates: () => contacts.groups.map((g) => ({ type: "group", id: g.id, name: g.name, count: g.member_count, members: g.members, sub: g.member_count + " 人" + (g.members && g.members.length ? "：" + g.members.slice(0, 3).join("、") + (g.members.length > 3 ? " ほか " + (g.members.length - 3) + " 人" : "") : "") }))
-      .concat(contacts.emails.map((e) => ({ type: "email", value: e }))),
+      .concat(peopleCands(contacts)),
     exclude: (x) => !shares ? false : x.type === "group" ? shares.groups.some((g) => g.id === x.id) : (shares.emails.includes(x.value) || x.value === ME.email),
     onChange: () => { btn.disabled = !ci.tokens().length && !ci.input.value.trim(); },
     onSubmit: submit,
@@ -1136,7 +1144,7 @@ function render() {
 function create() {
   const name = h("input", { class: "field", type: "text", placeholder: "例: 開発チーム", "aria-label": "共有グループ名" });
   let contacts = { emails: [], groups: [] };
-  const ci = chipInput({ placeholder: "メールアドレスを入力（Enter で確定）", getCandidates: () => contacts.emails.map((e) => ({ type: "email", value: e })) });
+  const ci = chipInput({ placeholder: "メールアドレスを入力（Enter で確定）", getCandidates: () => peopleCands(contacts) });
   loadContacts().then((c) => { contacts = c; ci.refresh(); }).catch(() => {});
   const go = h("button", { type: "button", class: "btn primary" }, "作る");
   const d = dialog({ title: "新しい共有グループ", body: h("div", null, h("label", { class: "label" }, "共有グループ名"), name, h("div", { style: "height:16px" }), h("label", { class: "label" }, "メンバー"), ci.el),
@@ -1195,7 +1203,7 @@ async function patch(body, msg, b) {
 renderPeople();
 if (g.is_owner) {
   let contacts = { emails: [], groups: [] };
-  const ci = chipInput({ placeholder: "メールアドレスを入力（Enter で確定）", getCandidates: () => contacts.emails.map((e) => ({ type: "email", value: e })), exclude: (x) => g.members.includes(x.value), onSubmit: () => $("#add").click() });
+  const ci = chipInput({ placeholder: "メールアドレスを入力（Enter で確定）", getCandidates: () => peopleCands(contacts), exclude: (x) => g.members.includes(x.value), onSubmit: () => $("#add").click() });
   $("#ci").append(ci.el);
   loadContacts().then((c) => { contacts = c; ci.refresh(); }).catch(() => {});
   $("#add").addEventListener("click", async () => {

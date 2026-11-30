@@ -647,9 +647,15 @@ app.get("/api/contacts", async (c) => {
   )
     .bind(u.id)
     .all<{ email: string; last_at: number }>();
-  const groups = await visibleGroups(c, u);
+  // 共有の候補に出す共有グループは、自分が作ったものだけ
+  const groups = (await visibleGroups(c, u)).filter((g) => g.is_owner);
+  // 社内の名簿は、アップロードできる（会社の）人にだけ渡す。閲覧専用の社外の人には見せない
+  const directory = u.can_upload
+    ? (await c.env.DB.prepare("SELECT email, name FROM directory WHERE email != ? ORDER BY name").bind(u.email).all<{ email: string; name: string }>()).results
+    : [];
   return c.json({
     emails: results.map((r) => r.email),
+    directory,
     groups: groups.map((g) => ({ id: g.id, name: g.name, is_owner: g.is_owner, owner_email: g.owner_email, member_count: g.members.length, members: g.members })),
   });
 });
@@ -755,7 +761,8 @@ app.get("/docs/:id", (c) => c.redirect(`/d/${encodeURIComponent(c.req.param("id"
 app.get("/groups", async (c) => {
   const u = c.get("user");
   if (!u) return loginRedirect(c);
-  return c.html(groupsPage(u, await visibleGroups(c, u)));
+  // 一覧には自分が作った共有グループだけを出す（入っているだけのものは出さない）
+  return c.html(groupsPage(u, (await visibleGroups(c, u)).filter((g) => g.is_owner)));
 });
 
 app.get("/groups/:id", async (c) => {
