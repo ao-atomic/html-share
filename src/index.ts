@@ -651,7 +651,8 @@ app.get("/api/contacts", async (c) => {
   const groups = (await visibleGroups(c, u)).filter((g) => g.is_owner);
   // 社内の名簿は、アップロードできる（会社の）人にだけ渡す。閲覧専用の社外の人には見せない
   const directory = u.can_upload
-    ? (await c.env.DB.prepare("SELECT email, name FROM directory WHERE email != ? ORDER BY name").bind(u.email).all<{ email: string; name: string }>()).results
+    ? (await c.env.DB.prepare("SELECT email FROM directory WHERE email != ? ORDER BY email").bind(u.email).all<{ email: string }>()).results
+    // 名前は試しに出さないでいる（DB には残している。戻すときは SELECT に name を足す）
     : [];
   return c.json({
     emails: results.map((r) => r.email),
