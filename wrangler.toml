@@ -4,7 +4,7 @@ compatibility_date = "2025-11-01"
 
 [vars]
 # アップロード（HTML の作成）ができるメールのドメイン。カンマ区切り。"*" で全員。
-UPLOADER_DOMAINS = "atomic-software.co.jp"
+UPLOADER_DOMAINS = "atomic-software.co.jp,medical-force.com"
 # ログインは Google のみ。GOOGLE_CLIENT_ID・GOOGLE_CLIENT_SECRET は `wrangler secret put` で入れる（README の「Google ログインの設定」）
 
 [[d1_databases]]
