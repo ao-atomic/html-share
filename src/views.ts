@@ -1223,7 +1223,7 @@ more.addEventListener("click", () => openMenu(more, g.is_owner ? [
 export function helpPage(user: User | null, origin: string): string {
   const o = esc(origin);
   const body = `<h1>使い方</h1>
-<p class="lead">Claude の Artifact のように、HTML をかんたんに共有できます。相手が Claude の Team プランでなくても見られます。</p>
+<p class="lead">Claude の Artifact のように、HTML をかんたんに共有できます。</p>
 <section class="panel setup" id="setup">
 <div class="ph"><span class="gicon">${ICON.spark}</span><div><h2>環境構築</h2><p>Claude Code に HTML を直してもらう使い方を推奨します。<br>直すたびに、共有した相手の画面も自動で新しくなります。<br>初回設定として、Claude Code から HTML Share を使えるようにしてください。</p></div></div>
 <div class="codebox"><button type="button" class="btn sm copy-in" id="copy-setup">${ICON.copy}<span class="lab">コピー</span></button><pre id="setup-text">html-share を使えるようにして。
