@@ -898,7 +898,7 @@ function emptyMine() {
     h("button", { type: "button", class: "btn primary", onclick: () => $("#file").click() }, icon("upload"), "ファイルを選ぶ"),
     h("div", { class: "hint" }, h("span", { class: "ic", html: ICON.spark }),
       h("div", null, h("b", null, "Claude Code から共有する"),
-        h("p", null, "プラグインを入れると「この HTML を〇〇さんに共有して」と頼むだけで共有できます。Claude が直すたびに相手の画面も変わります。 ", h("a", { href: "/help#claude" }, "入れ方を見る")))));
+        h("p", null, "プラグインを入れると「この HTML を〇〇さんに共有して」と頼むだけで共有できます。Claude が直すたびに相手の画面も変わります。 ", h("a", { href: "/help#setup" }, "入れ方を見る")))));
 }
 function emptyShared() {
   return h("div", { class: "empty" },
@@ -962,7 +962,7 @@ async function upload(files) {
 
 // ---- 閲覧ページ ----
 
-export function viewerPage(user: User, doc: DocRow): string {
+export function viewerPage(user: User, doc: DocRow, opts: { firstTimer?: boolean } = {}): string {
   const isOwner = doc.owner_id === user.id;
   const css = `
 html,body{height:100%;overflow:hidden}
@@ -973,6 +973,8 @@ html,body{height:100%;overflow:hidden}
 .vt-title>span,.vt-meta{padding-left:7px}
 .vt-title>span{display:block;overflow:hidden;text-overflow:ellipsis}
 .vt-meta{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;padding-right:7px}
+.try-link{font-size:13px;color:var(--muted);padding:4px 8px;border-radius:8px}
+.try-link:hover{color:var(--accent);background:var(--hover);text-decoration:none}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:550;color:var(--muted);padding:4px 10px;border-radius:999px;background:var(--surface-2)}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;animation:pulse 2.4s infinite}
 .live.off i{background:var(--muted);animation:none}.live.err i{background:var(--danger);animation:none}
@@ -994,6 +996,7 @@ button.live:hover,button.live:focus-visible{background:var(--hover);color:var(--
 <div class="vt"><div class="vt-title">${titleHtml}</div><div class="vt-meta"><span class="own">${isOwner ? "自分" : esc(doc.owner_email)} · </span><span id="u"></span></div></div>
 <span class="sp"></span>
 <span class="live-wrap"${isOwner ? "" : ` style="display:none"`}><button type="button" class="live" id="live" aria-describedby="livetip"><i></i><span class="lt" id="livet">自動更新</span><span class="qmark" aria-hidden="true">?</span></button><span class="tip" role="tooltip" id="livetip">ローカルで中身を変更すると、自動で更新されます。</span></span>
+${opts.firstTimer ? `<a class="try-link" href="/help#setup">自分も共有する</a>` : ""}
 ${isOwner ? `<button class="btn primary" id="share">${ICON.share}<span class="lab">共有</span></button>` : ""}
 <button class="icon-btn" id="more" aria-label="その他の操作" aria-haspopup="menu">${ICON.more}</button>
 ${isOwner ? `<input type="file" id="file" accept=".html,.htm,text/html" hidden>` : ""}

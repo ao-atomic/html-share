@@ -743,7 +743,10 @@ app.get("/d/:id", async (c) => {
   if (!d || !(await canView(c.env.DB, u, id))) {
     return c.html(messagePage("見つかりません", "この HTML は見つからないか、見る権限がありません。共有した人に確認してください。", u), 404);
   }
-  return c.html(viewerPage(u, d));
+  // まだ 1 つも作っていない（アップロードできる）人にだけ、使い方への入口を出す
+  const firstTimer =
+    u.can_upload && d.owner_id !== u.id && !(await c.env.DB.prepare("SELECT 1 FROM docs WHERE owner_id = ? LIMIT 1").bind(u.id).first());
+  return c.html(viewerPage(u, d, { firstTimer }));
 });
 
 // 旧・共有設定ページ。共有は閲覧ページのダイアログに移した
