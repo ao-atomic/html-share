@@ -1233,7 +1233,7 @@ export function helpPage(user: User | null, origin: string): string {
 <button type="button" class="btn primary" id="copy-setup">${ICON.link}<span class="lab">コピー</span></button>
 </section>
 <details class="more-howto">
-<summary>くわしいやり方（Web・Claude Code・CLI）</summary>
+<summary>くわしい手順</summary>
 <div class="toc"><a class="btn sm" href="#web">${ICON.monitor}Web で</a><a class="btn sm" href="#claude">${ICON.spark}Claude Code で</a><a class="btn sm" href="#cli">${ICON.terminal}CLI で</a></div>
 <div class="howto">
 <section class="panel" id="web">
