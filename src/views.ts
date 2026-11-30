@@ -1027,6 +1027,17 @@ ${isOwner ? `<input type="file" id="file" accept=".html,.htm,text/html" hidden>`
   // 読み直しの間は、古いページが消えるときや新しいページの読み込み中に届く
   // 「位置 0」の通知で覚えた位置を上書きしないよう、通知を無視する。
   let reloading = false;
+  // スライドの HTML を ← → でめくれるように、閲覧ページで押された左右キーを中の HTML に渡す
+  // （中の HTML にフォーカスがあるときは、キーはそのまま中に届くので何もしない）
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (document.querySelector("dialog[open], .dlg-back, [role=dialog]")) return;
+    e.preventDefault();
+    f.contentWindow.postMessage({ __hs: "key", key: e.key, code: e.key, kc: e.key === "ArrowLeft" ? 37 : 39 }, "*");
+  });
   window.addEventListener("message", (e) => {
     if (e.source !== f.contentWindow) return;
     const d = e.data;

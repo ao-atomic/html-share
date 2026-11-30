@@ -576,7 +576,7 @@ app.post("/api/docs/:id/shares", async (c) => {
 // ---- 共有 HTML 本体 ----
 
 // スクロール位置を親（ビューア）に伝え、読み直し後に戻してもらう
-const INJECT = `<script>(function(){var P=window.parent;if(!P||P===window)return;var t;function s(){P.postMessage({__hs:'scroll',x:window.scrollX,y:window.scrollY},'*')}addEventListener('scroll',function(){clearTimeout(t);t=setTimeout(s,80)},{passive:true});addEventListener('message',function(e){if(e.source!==P)return;var d=e.data;if(!d||d.__hs!=='restore')return;var f=function(){scrollTo(+d.x||0,+d.y||0)};f();setTimeout(f,100);setTimeout(f,500)});function r(){P.postMessage({__hs:'ready'},'*')}if(document.readyState==='complete')r();else addEventListener('load',r)})();</script>`;
+const INJECT = `<script>(function(){var P=window.parent;if(!P||P===window)return;var t;function s(){P.postMessage({__hs:'scroll',x:window.scrollX,y:window.scrollY},'*')}addEventListener('scroll',function(){clearTimeout(t);t=setTimeout(s,80)},{passive:true});addEventListener('message',function(e){if(e.source!==P)return;var d=e.data;if(d&&d.__hs==='key'){['keydown','keyup'].forEach(function(t){(document.activeElement||document.body).dispatchEvent(new KeyboardEvent(t,{key:d.key,code:d.code,keyCode:d.kc,which:d.kc,bubbles:true,cancelable:true}))});return}if(!d||d.__hs!=='restore')return;var f=function(){scrollTo(+d.x||0,+d.y||0)};f();setTimeout(f,100);setTimeout(f,500)});function r(){P.postMessage({__hs:'ready'},'*')}if(document.readyState==='complete')r();else addEventListener('load',r)})();</script>`;
 
 function inject(html: string): string {
   const i = html.toLowerCase().lastIndexOf("</body>");
