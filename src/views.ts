@@ -1228,7 +1228,7 @@ export function helpPage(user: User | null, origin: string): string {
 <div class="ph"><span class="gicon">${ICON.spark}</span><div><h2>環境構築</h2><p>Claude Code に HTML を直してもらう使い方を推奨します。<br>直すたびに、相手の画面も自動で更新されます。<br>初回設定として、Claude Code から HTML Share を使えるようにしてください。</p></div></div>
 <div class="codebox"><button type="button" class="btn sm copy-in" id="copy-setup">${ICON.copy}<span class="lab">コピー</span></button><pre id="setup-text">html-share を使えるようにして。
 1. \`npm i -g github:ao-atomic/html-share\` で CLI を入れる（Node.js 22 以上）
-2. \`html-share setup --server ${o}\` を実行する（ブラウザが開くので、私が Google でログインして「許可する」を押す）
+2. \`html-share setup --server ${o}\` をバックグラウンドで実行する（ブラウザが開くので、私が Google でログインして「許可する」を押す。押すまで待ち続けるので、途中で止めない）
 3. 終わったら、私が Claude Code に打つ次の 2 行を案内する
    /plugin marketplace add ao-atomic/html-share
    /plugin install html-share@html-share</pre></div>
