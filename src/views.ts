@@ -40,6 +40,8 @@ h3{font-size:16px;font-weight:650}
 p{margin:0 0 12px}
 code,pre,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
 :not(pre)>code{background:var(--surface-2);padding:1px 6px;border-radius:5px}
+.setup{margin:18px 0}
+.setup pre{white-space:pre-wrap;font-size:13.5px}
 pre{background:var(--surface-2);border:1px solid var(--line);padding:14px 16px;border-radius:10px;overflow:auto;line-height:1.6;margin:8px 0 4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .muted{color:var(--muted)}
@@ -186,13 +188,6 @@ dialog.dlg[open]{animation:pop .14s ease-out}
 .chip-err{color:var(--danger);font-size:13px;margin:6px 2px 0}
 
 /* トグル */
-.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;color:var(--fg-2);user-select:none}
-.switch input{position:absolute;opacity:0;width:0;height:0}
-.switch .track{width:36px;height:21px;border-radius:999px;background:var(--line-2);position:relative;transition:background .15s;flex:none}
-.switch .track:after{content:"";position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
-.switch input:checked+.track{background:var(--accent)}
-.switch input:checked+.track:after{transform:translateX(15px)}
-.switch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
 
 /* 共有ダイアログ */
 .share-act{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
@@ -206,6 +201,13 @@ dialog.dlg[open]{animation:pop .14s ease-out}
 .person .pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
 .person .ps{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .person .role{font-size:13px;color:var(--muted);padding:0 8px}
+.person.gp{cursor:pointer}
+.person .chev{display:inline-flex;transition:transform .15s;color:var(--muted)}
+.person.open .chev{transform:rotate(90deg)}
+.gmembers{margin:0 8px 6px 60px;padding:6px 0 6px 12px;border-left:2px solid var(--line);font-size:13.5px;color:var(--fg-2);line-height:1.8}
+.gmembers div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-pv{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6}
+.chip-pv b{color:var(--fg-2);font-weight:600}
 .linkbox{margin:20px -24px -8px;padding:16px 24px 18px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 16px 16px}
 .linkrow{display:flex;gap:8px;align-items:center}
 .linkrow .url{flex:1;min-width:0;font-size:13.5px;color:var(--fg-2);background:var(--surface);border:1px solid var(--line);border-radius:9px;height:36px;line-height:34px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -222,10 +224,11 @@ dialog.dlg[open]{animation:pop .14s ease-out}
 .toast.err .ic{color:#ff8f86}
 @media (prefers-color-scheme:dark){.toast{background:#efeeea;color:#1c1c1a}.toast .ic{color:#1f9d55}.toast.err .ic{color:#c2362c}}
 
-/* グループ */
+/* 共有グループ */
 .gcard{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 20px 18px;box-shadow:var(--shadow-1);transition:box-shadow .15s,border-color .15s;display:flex;flex-direction:column;gap:14px;min-height:150px;color:inherit}
 .gcard:hover{box-shadow:var(--shadow-2);border-color:var(--line-2);text-decoration:none}
 .gcard .gh{display:flex;align-items:center;gap:12px}
+.gcard .gmore{flex:none;margin:-6px -8px 0 0;align-self:flex-start}
 .gcard h3{font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gcard .gs{font-size:13px;color:var(--muted)}
 .gcard .foot{margin-top:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
@@ -241,8 +244,10 @@ dialog.dlg[open]{animation:pop .14s ease-out}
 .auth-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;margin-bottom:22px;color:var(--fg)}
 .auth-brand:hover{text-decoration:none}
 .auth-brand .logo{width:34px;height:34px;border-radius:10px}
+.google-btn{display:flex;justify-content:center;gap:10px;width:100%;text-decoration:none}
 .auth-card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-2);padding:34px 32px 30px}
 .auth-card h1{font-size:23px;margin-bottom:8px}
+.auth-card h1+.google-btn{margin-top:20px}
 .auth-card .sub{color:var(--muted);margin:0 0 24px}
 .auth-card form{display:flex;flex-direction:column;gap:14px}
 .auth-card .btn.lg{width:100%}
@@ -251,16 +256,17 @@ dialog.dlg[open]{animation:pop .14s ease-out}
 .auth-ill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .auth-ill.warn{background:var(--danger-soft);color:var(--danger)}
 .form-err{color:var(--danger);font-size:13.5px;margin:-4px 0 0}
-.devlink{margin-top:18px;padding:12px 14px;border-radius:10px;background:var(--surface-2);font-size:12.5px;word-break:break-all}
 .code-big{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:32px;letter-spacing:.14em;font-weight:700;text-align:center;padding:18px 0;margin:4px 0 18px;border-radius:12px;background:var(--surface-2)}
 .btns{display:flex;gap:10px;margin-top:20px}
 .btns .btn{flex:1}
 
 /* 使い方 */
 .howto{display:grid;gap:20px}
+.more-howto>summary{cursor:pointer;font-weight:600;color:var(--accent);padding:6px 0;list-style-position:inside}
+.more-howto[open]>summary{margin-bottom:4px}
 .howto .panel{margin:0;scroll-margin-top:80px}
-.howto .ph{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.howto .ph p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.howto .ph,.setup .ph{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.howto .ph p,.setup .ph p{margin:2px 0 0;color:var(--muted);font-size:14px}
 .steps{margin:0;padding:0 0 0 22px}
 .steps li{margin:0 0 14px;padding-left:4px}
 .steps li:last-child{margin-bottom:0}
@@ -297,6 +303,8 @@ const ICON = {
   x: P(`<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`),
   users: P(`<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>`),
   check: P(`<path d="M20 6 9 17l-5-5"/>`),
+  chevron: P(`<path d="m9 18 6-6-6-6"/>`),
+  copy: P(`<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>`),
   plus: P(`<path d="M12 5v14"/><path d="M5 12h14"/>`),
   file: P(`<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/>`),
   mail: P(`<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>`),
@@ -372,7 +380,7 @@ function timeEl(t, updated) {
 }
 setInterval(() => $$("time[data-t]").forEach((e) => { const t = +e.dataset.t; e.textContent = e.dataset.updated ? updatedText(t) : relTime(t); }), 30000);
 
-// ---- アバター（イニシャルの丸。グループは角丸の四角） ----
+// ---- アバター（イニシャルの丸。共有グループは角丸の四角） ----
 function hue(s) { let x = 7; for (const c of String(s)) x = (x * 31 + c.codePointAt(0)) >>> 0; return x % 360; }
 function initial(s) { const t = String(s || "?").trim(); return (Array.from(t)[0] || "?").toUpperCase(); }
 function avatar(label, opt) {
@@ -506,7 +514,7 @@ async function copyText(text, btn) {
   } else toast("リンクをコピーしました");
 }
 
-// ---- 宛先（メール・グループ）の候補つきチップ入力 ----
+// ---- 宛先（メール・共有グループ）の候補つきチップ入力 ----
 let contactsP = null;
 function loadContacts(force) { if (!contactsP || force) contactsP = api("GET", "/api/contacts").catch((e) => { contactsP = null; throw e; }); return contactsP; }
 function chipInput(opt) {
@@ -515,23 +523,30 @@ function chipInput(opt) {
   const box = h("div", { class: "chipbox", onclick: (e) => { if (e.target === box) input.focus(); } }, input);
   const list = h("div", { class: "suggest", role: "listbox" }); list.hidden = true;
   const err = h("div", { class: "chip-err" }); err.hidden = true;
-  const wrap = h("div", { class: "chipwrap" }, box, list, err);
+  const pv = h("div", { class: "chip-pv" }); pv.hidden = true;
+  const wrap = h("div", { class: "chipwrap" }, box, list, err, pv);
   let items = [], active = -1;
   const keyOf = (t) => t.type === "group" ? "g:" + t.id : "e:" + t.value;
   const has = (t) => tokens.some((x) => keyOf(x) === keyOf(t));
   const isBad = (t) => t.type === "email" && !EMAIL_RE.test(t.value);
   const label = (t) => t.type === "group" ? t.name : t.value;
+  // 共有グループのチップ・候補にカーソルを乗せると、メンバーのメールアドレスを 1 行ずつ出す
+  const groupTip = (t) => t.name + "（" + t.count + " 人）" + (t.members && t.members.length ? "\n" + t.members.join("\n") : "");
   function add(t) { if (!has(t)) tokens.push(t); render(); }
   function render() {
     $$(".tok", box).forEach((e) => e.remove());
     for (const t of tokens) {
       const bad = isBad(t);
-      box.insertBefore(h("span", { class: "tok" + (bad ? " bad" : ""), title: bad ? "メールアドレスの形が正しくありません" : (t.type === "group" ? t.name + "（" + t.count + " 人）" : t.value) },
+      box.insertBefore(h("span", { class: "tok" + (bad ? " bad" : ""), title: bad ? "メールアドレスの形が正しくありません" : (t.type === "group" ? groupTip(t) : t.value) },
         avatar(label(t), { group: t.type === "group", size: "xs" }),
         h("span", { class: "tok-t" }, label(t) + (t.type === "group" ? "（" + t.count + " 人）" : "")),
         h("button", { type: "button", class: "tok-x", "aria-label": label(t) + " を取り消す", html: svgAt("x", 14), onclick: (e) => { e.stopPropagation(); tokens.splice(tokens.indexOf(t), 1); render(); input.focus(); } })), input);
     }
     input.placeholder = tokens.length ? "" : opt.placeholder;
+    // 共有グループを入れたら、誰が入っているかを入力欄の下に出す（カーソルを乗せなくても分かるように）
+    const gs = tokens.filter((t) => t.type === "group" && t.members && t.members.length);
+    pv.hidden = !gs.length;
+    pv.replaceChildren(...gs.map((t) => h("div", null, h("b", null, t.name + "："), t.members.join("、"))));
     const bads = tokens.filter(isBad);
     err.hidden = !bads.length;
     err.textContent = bads.length ? "メールアドレスの形が正しくありません: " + bads.map((t) => t.value).join("、") : "";
@@ -564,8 +579,8 @@ function chipInput(opt) {
     list.replaceChildren();
     let lastType = null;
     items.forEach((it, i) => {
-      if (it.type !== lastType) { list.append(h("div", { class: "sg-h" }, it.type === "group" ? "グループ" : "前に共有した人")); lastType = it.type; }
-      list.append(h("div", { class: "sg" + (i === active ? " on" : ""), role: "option", "aria-selected": i === active ? "true" : "false", onmousedown: (e) => { e.preventDefault(); pick(i); } },
+      if (it.type !== lastType) { list.append(h("div", { class: "sg-h" }, it.type === "group" ? "共有グループ" : "前に共有した人")); lastType = it.type; }
+      list.append(h("div", { class: "sg" + (i === active ? " on" : ""), title: it.type === "group" ? groupTip(it) : null, role: "option", "aria-selected": i === active ? "true" : "false", onmousedown: (e) => { e.preventDefault(); pick(i); } },
         avatar(label(it), { group: it.type === "group", size: "md" }),
         h("div", { class: "sg-t" }, h("div", null, label(it)), it.sub ? h("div", { class: "sg-s" }, it.sub) : null)));
     });
@@ -607,32 +622,28 @@ function chipInput(opt) {
     refresh: () => { if (document.activeElement === input && input.value.trim()) showList(); },
   };
 }
-function toggle(labelText, checked) {
-  const cb = h("input", { type: "checkbox" }); cb.checked = !!checked;
-  return { el: h("label", { class: "switch" }, cb, h("span", { class: "track" }), h("span", null, labelText)), input: cb };
-}
 
 // ---- 共有ダイアログ（一覧と閲覧ページで共通） ----
 function openShare(doc, onChange) {
   let shares = null, contacts = { emails: [], groups: [] };
+  const openGroups = new Set();
   const btn = h("button", { type: "button", class: "btn primary", disabled: true }, "共有");
   const ci = chipInput({
-    placeholder: "メールアドレスかグループ名を入力",
-    getCandidates: () => contacts.groups.map((g) => ({ type: "group", id: g.id, name: g.name, count: g.member_count, sub: g.member_count + " 人のグループ" }))
+    placeholder: "メールアドレスか共有グループ名を入力",
+    getCandidates: () => contacts.groups.map((g) => ({ type: "group", id: g.id, name: g.name, count: g.member_count, members: g.members, sub: g.member_count + " 人" + (g.members && g.members.length ? "：" + g.members.slice(0, 3).join("、") + (g.members.length > 3 ? " ほか " + (g.members.length - 3) + " 人" : "") : "") }))
       .concat(contacts.emails.map((e) => ({ type: "email", value: e }))),
     exclude: (x) => !shares ? false : x.type === "group" ? shares.groups.some((g) => g.id === x.id) : (shares.emails.includes(x.value) || x.value === ME.email),
     onChange: () => { btn.disabled = !ci.tokens().length && !ci.input.value.trim(); },
     onSubmit: submit,
   });
   btn.addEventListener("click", submit);
-  const nt = toggle("新しく加わった人にメールで知らせる", true);
   const people = h("div", { class: "people" }, h("div", { class: "skel" }), h("div", { class: "skel" }));
   const url = location.origin + "/d/" + doc.id;
   const copyBtn = h("button", { type: "button", class: "btn", onclick: () => copyText(url, copyBtn) }, icon("link", 16), h("span", { class: "lab" }, "リンクをコピー"));
   const body = h("div", null,
     ci.el,
-    h("p", { class: "share-hint" }, "Enter かカンマで確定します。決まった顔ぶれに何度も送るなら ", h("a", { href: "/groups#new" }, "グループを作る"), " と便利です。"),
-    h("div", { class: "share-act" }, nt.el, h("span", { class: "sp" }), btn),
+    h("p", { class: "share-hint" }, "Enter かカンマで確定します。決まった顔ぶれに何度も送るなら ", h("a", { href: "/groups#new" }, "共有グループを作る"), " と便利です。"),
+    h("div", { class: "share-act" }, h("span", { class: "sp" }), btn),
     h("div", { class: "sec-h" }, "アクセスできる人"),
     people,
     h("div", { class: "linkbox" },
@@ -645,9 +656,20 @@ function openShare(doc, onChange) {
   function renderPeople() {
     people.replaceChildren(
       h("div", { class: "person" }, avatar(ME.email, { size: "lg" }), h("div", { class: "pt" }, h("div", { class: "pn" }, ME.email + "（自分）")), h("span", { class: "role" }, "オーナー")),
-      ...shares.groups.map((g) => h("div", { class: "person" }, avatar(g.name, { group: true, size: "lg" }),
-        h("div", { class: "pt" }, h("div", { class: "pn" }, g.name), h("div", { class: "ps" }, "グループ" + (g.member_count != null ? "・" + g.member_count + " 人" : ""))),
-        h("button", { type: "button", class: "btn sm", onclick: (e) => remove({ groups: [g.id] }, g.name, e.currentTarget) }, "外す"))),
+      ...shares.groups.flatMap((g) => {
+        const ms = g.members || [];
+        const detail = h("div", { class: "gmembers" }, ms.length ? ms.map((m) => h("div", null, m)) : h("div", null, "メンバーはいません"));
+        detail.hidden = !openGroups.has(g.id);
+        const row = h("div", { class: "person gp" + (openGroups.has(g.id) ? " open" : ""), role: "button", tabindex: "0", "aria-expanded": openGroups.has(g.id) ? "true" : "false" },
+          avatar(g.name, { group: true, size: "lg" }),
+          h("div", { class: "pt" }, h("div", { class: "pn" }, g.name), h("div", { class: "ps" }, "共有グループ" + (g.member_count != null ? "・" + g.member_count + " 人" : "") + "・押すとメンバーを表示")),
+          h("span", { class: "chev", html: svgAt("chevron", 16) }),
+          h("button", { type: "button", class: "btn sm", onclick: (e) => { e.stopPropagation(); remove({ groups: [g.id] }, g.name, e.currentTarget); } }, "外す"));
+        const flip = () => { const o = detail.hidden; detail.hidden = !o; row.classList.toggle("open", o); row.setAttribute("aria-expanded", o ? "true" : "false"); if (o) openGroups.add(g.id); else openGroups.delete(g.id); };
+        row.addEventListener("click", flip);
+        row.addEventListener("keydown", (e) => { if (e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); flip(); } });
+        return [row, detail];
+      }),
       ...shares.emails.map((em) => h("div", { class: "person" }, avatar(em, { size: "lg" }),
         h("div", { class: "pt" }, h("div", { class: "pn" }, em)),
         h("button", { type: "button", class: "btn sm", onclick: (e) => remove({ emails: [em] }, em, e.currentTarget) }, "外す"))));
@@ -667,11 +689,9 @@ function openShare(doc, onChange) {
     try {
       const r = await api("POST", "/api/docs/" + doc.id + "/shares", {
         add: { emails: t.filter((x) => x.type === "email").map((x) => x.value), groups: t.filter((x) => x.type === "group").map((x) => x.id) },
-        notify: nt.input.checked,
       });
       shares = r; changed = true; ci.clear(); renderPeople();
-      const n = (r.notified || []).length;
-      toast(n ? "共有しました。" + n + " 人にメールで知らせました" : "共有しました");
+      toast("共有しました");
       const fresh = t.filter((x) => x.type === "email").map((x) => x.value).filter((e) => !contacts.emails.includes(e));
       contacts.emails = fresh.concat(contacts.emails);
     } catch (e) { toast(e.message, "err"); }
@@ -680,6 +700,25 @@ function openShare(doc, onChange) {
   Promise.all([api("GET", "/api/docs/" + doc.id + "/shares"), loadContacts(true)])
     .then(([s, c]) => { shares = s; contacts = c; renderPeople(); ci.refresh(); })
     .catch((e) => { people.replaceChildren(h("p", { class: "muted" }, "読み込めませんでした。")); toast(e.message, "err"); });
+}
+
+// ---- 共有グループの複製（一覧と詳細で共通） ----
+// 複製: 自分がオーナーの新しい共有グループを作る。元のオーナーが自分でなければメンバーに入れ、自分はメンバーから外す（オーナーは見られるため）
+function duplicateGroup(g) {
+  const name = h("input", { class: "field", type: "text", value: g.name + " のコピー", "aria-label": "共有グループ名" });
+  const members = [...new Set([...g.members, g.owner_email])].filter((m) => m !== ME.email);
+  const go = h("button", { type: "button", class: "btn primary" }, "複製する");
+  const d = dialog({ title: "共有グループを複製", body: h("div", null, h("label", { class: "label" }, "共有グループ名"), name, h("p", { class: "share-hint" }, "メンバー " + members.length + " 人をそのまま写します。新しい共有グループのオーナーはあなたです。共有先は写しません。")),
+    actions: [h("button", { type: "button", class: "btn", onclick: () => d.close() }, "キャンセル"), go] });
+  name.focus(); name.select();
+  const run = async () => {
+    if (!name.value.trim()) { toast("共有グループ名を入れてください", "err"); name.focus(); return; }
+    go.disabled = true;
+    try { const r = await api("POST", "/api/groups", { name: name.value.trim(), members }); location.href = "/groups/" + r.id; }
+    catch (e) { toast(e.message, "err"); go.disabled = false; }
+  };
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); run(); } });
+  go.addEventListener("click", run);
 }
 
 // ---- ヘッダーのユーザーメニュー ----
@@ -720,78 +759,31 @@ function layout(opts: { title: string; body: string; user: User | null; nav?: Na
   const link = (href: string, key: Nav, text: string) => `<a href="${href}"${nav === key ? ` class="on" aria-current="page"` : ""}>${text}</a>`;
   const header = `<header class="top"><div class="top-in">
 <a class="brand" href="/"><span class="logo">${LOGO}</span><span class="bt">HTML Share</span></a>
-${user ? `<nav class="nav" aria-label="メイン">${link("/", "home", "HTML")}${link("/groups", "groups", "グループ")}${link("/help", "help", "使い方")}</nav>` : `<nav class="nav">${link("/help", "help", "使い方")}</nav>`}
+${user && user.can_upload ? `<nav class="nav" aria-label="メイン">${link("/", "home", "HTML")}${link("/groups", "groups", "共有グループ")}</nav>` : ""}
 <span class="sp"></span>
 ${user ? `<button class="userbtn" id="userbtn" aria-label="アカウント（${esc(user.email)}）" aria-haspopup="menu"></button>` : `<a class="btn sm" href="/">ログイン</a>`}
 </div></header>`;
   return `${head(`${title} - HTML Share`)}<body>${header}<main class="wrap${narrow ? " narrow" : ""}">${body}</main>${scripts(user, data, script)}</body></html>`;
 }
 
-const TAGLINE = "HTML をメールアドレスで共有。保存すると相手の画面も変わります。";
 
 /** ログイン・確認・CLI の許可などの、中央に 1 枚のカードを置く画面 */
 function authLayout(title: string, card: string, opts: { user?: User | null; script?: string; data?: unknown; foot?: string } = {}): string {
   return `${head(`${title} - HTML Share`)}<body><div class="auth">
 <a class="auth-brand" href="/"><span class="logo">${LOGO}</span>HTML Share</a>
 <div class="auth-card">${card}</div>
-<div class="auth-foot">${opts.foot ?? TAGLINE}</div>
+${opts.foot ? `<div class="auth-foot">${opts.foot}</div>` : ""}
 </div>${scripts(opts.user ?? null, opts.data, opts.script ?? "")}</body></html>`;
 }
 
 // ---- ログイン ----
 
-export function loginPage(next: string): string {
-  const card = `<div id="step1">
-<h1>ログイン</h1>
-<p class="sub">${TAGLINE}</p>
-<form id="f" novalidate>
-<div><label class="label" for="email">メールアドレス</label><input class="field" id="email" type="email" required placeholder="you@example.com" autocomplete="email" autofocus></div>
-<p class="form-err" id="err" hidden></p>
-<button class="btn primary lg" id="send">ログインのリンクを送る</button>
-</form>
-</div>
-<div id="step2" hidden>
-<div class="auth-ill ok">${big(ICON.mail)}</div>
-<h1>メールを確認してください</h1>
-<p class="sub" style="margin-bottom:14px"><b id="to" style="color:var(--fg)"></b> にログインのリンクを送りました。メールのリンクを開くとログインできます（15 分間有効）。</p>
-<p class="muted" style="font-size:14px;margin:0 0 6px">メールが届かないときは</p>
-<div style="display:flex;gap:18px;font-size:14px"><button class="link-btn" id="resend">もう一度送る</button><button class="link-btn" id="change">別のアドレスにする</button></div>
-<div id="dev"></div>
-</div>`;
-  const script = String.raw`
-const next = DATA.next;
-const em = $("#email"), err = $("#err"), btn = $("#send");
-let last = "";
-function showDev(r) { const dev = $("#dev"); dev.replaceChildren(); if (r.dev_link) dev.append(h("div", { class: "devlink" }, h("b", null, "開発用のリンク: "), h("a", { href: r.dev_link }, r.dev_link))); }
-$("#f").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const v = em.value.trim();
-  if (!EMAIL_RE.test(v)) { err.textContent = "メールアドレスの形が正しくありません。"; err.hidden = false; em.focus(); return; }
-  err.hidden = true; btn.disabled = true;
-  try {
-    const r = await api("POST", "/api/login", { email: v, next });
-    last = v; $("#to").textContent = v;
-    $("#step1").hidden = true; $("#step2").hidden = false;
-    showDev(r);
-  } catch (e2) { err.textContent = e2.message; err.hidden = false; }
-  finally { btn.disabled = false; }
-});
-$("#resend").addEventListener("click", async () => {
-  const b = $("#resend"); b.disabled = true;
-  try { showDev(await api("POST", "/api/login", { email: last, next })); toast("もう一度送りました"); }
-  catch (e) { toast(e.message, "err"); }
-  finally { b.disabled = false; }
-});
-$("#change").addEventListener("click", () => { $("#step2").hidden = true; $("#step1").hidden = false; em.focus(); em.select(); });
-`;
-  return authLayout("ログイン", card, { script, data: { next }, foot: "共有された HTML を見るときも、同じようにメールのリンクでログインします。" });
-}
+const GOOGLE_G = `<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
 
-export function verifyPage(token: string, email: string): string {
-  const card = `<div class="auth-ill">${big(ICON.lock)}</div>
-<h1>ログインしますか？</h1>
-<p class="sub"><b style="color:var(--fg)">${esc(email)}</b> としてログインします。</p>
-<form method="post" action="/login/verify"><input type="hidden" name="token" value="${esc(token)}"><button class="btn primary lg" autofocus>ログインする</button></form>`;
+export function loginPage(next: string): string {
+  const href = "/login/google" + (next && next !== "/" ? "?next=" + encodeURIComponent(next) : "");
+  const card = `<h1>ログイン</h1>
+<a class="btn lg google-btn" href="${esc(href)}">${GOOGLE_G}Google でログイン</a>`;
   return authLayout("ログイン", card);
 }
 
@@ -805,7 +797,7 @@ export function messagePage(title: string, text: string, user: User | null): str
 
 // ---- 一覧 ----
 
-export type ShareSummary = { emails: string[]; groups: { id: string; name: string; member_count: number }[] };
+export type ShareSummary = { emails: string[]; groups: { id: string; name: string; member_count: number; members?: string[] }[] };
 
 export function homePage(user: User, mine: DocRow[], shared: DocRow[], shareMap: Map<string, ShareSummary>): string {
   const data = {
@@ -909,8 +901,7 @@ function emptyMine() {
 function emptyShared() {
   return h("div", { class: "empty" },
     h("div", { class: "ill", html: svgAt("inbox", 28) }),
-    h("h2", null, "共有された HTML はまだありません"),
-    h("p", { style: "margin-bottom:0" }, "誰かがあなたのメールアドレス（" + ME.email + "）か、あなたの入っているグループに共有すると、ここに並びます。"));
+    h("h2", { style: "margin-bottom:0" }, "共有された HTML はまだありません"));
 }
 function render(k) {
   const box = $("#grid-" + k);
@@ -983,6 +974,12 @@ html,body{height:100%;overflow:hidden}
 .live{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:550;color:var(--muted);padding:4px 10px;border-radius:999px;background:var(--surface-2)}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;animation:pulse 2.4s infinite}
 .live.off i{background:var(--muted);animation:none}.live.err i{background:var(--danger);animation:none}
+.live-wrap{position:relative;display:inline-flex;align-items:center}
+button.live{border:0;font-family:inherit;cursor:help}
+button.live:hover,button.live:focus-visible{background:var(--hover);color:var(--fg)}
+.live .qmark{width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font-size:10px;font-weight:700;line-height:13px;text-align:center;opacity:.75;margin-left:1px}
+.live:hover+.tip,.live:focus-visible+.tip,.live-wrap.show .tip{opacity:1;visibility:visible;transform:none}
+.tip{position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:260px;white-space:normal;text-align:left;padding:10px 12px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:12.5px;font-weight:400;line-height:1.6;box-shadow:var(--shadow-2);opacity:0;visibility:hidden;transform:translateY(-2px);transition:opacity .12s,transform .12s,visibility .12s;pointer-events:none}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 45%,transparent)}70%{box-shadow:0 0 0 6px transparent}100%{box-shadow:0 0 0 0 transparent}}
 #f{display:block;width:100%;height:calc(100% - 56px);border:0;background:#fff}
 @media (max-width:640px){.vt-meta .own{display:none}.live .lt{display:none}.live{padding:6px}.vbar .btn .lab{display:none}.vbar .btn{padding:0 10px}}
@@ -994,7 +991,7 @@ html,body{height:100%;overflow:hidden}
 <a class="icon-btn" href="/" aria-label="一覧に戻る" title="一覧に戻る">${ICON.back}</a>
 <div class="vt"><div class="vt-title">${titleHtml}</div><div class="vt-meta"><span class="own">${isOwner ? "自分" : esc(doc.owner_email)} · </span><span id="u"></span></div></div>
 <span class="sp"></span>
-<span class="live" id="live" title="保存されると自動で読み直します"><i></i><span class="lt" id="livet">ライブ</span></span>
+<span class="live-wrap"${isOwner ? "" : ` style="display:none"`}><button type="button" class="live" id="live" aria-describedby="livetip"><i></i><span class="lt" id="livet">自動更新</span><span class="qmark" aria-hidden="true">?</span></button><span class="tip" role="tooltip" id="livetip">ローカルで中身を変更すると、自動で更新されます。</span></span>
 ${isOwner ? `<button class="btn primary" id="share">${ICON.share}<span class="lab">共有</span></button>` : ""}
 <button class="icon-btn" id="more" aria-label="その他の操作" aria-haspopup="menu">${ICON.more}</button>
 ${isOwner ? `<input type="file" id="file" accept=".html,.htm,text/html" hidden>` : ""}
@@ -1033,23 +1030,27 @@ ${isOwner ? `<input type="file" id="file" accept=".html,.htm,text/html" hidden>`
     reloading = true;
     f.src = "/raw/" + id + "?v=" + version;
   }
+  const tipEl = document.getElementById("livetip"), LIVE_TIP = tipEl.textContent;
+  const qb = live, lw = document.querySelector(".live-wrap");
+  qb.addEventListener("click", (e) => { e.stopPropagation(); lw.classList.toggle("show"); });
+  document.addEventListener("click", () => lw.classList.remove("show"));
   let busy = false;
   async function poll() {
     if (busy || document.hidden) return;
     busy = true;
     try {
       const r = await fetch("/api/docs/" + id + "/meta", { cache: "no-store" });
-      if (r.status === 401 || r.status === 403 || r.status === 404) { live.className = "live err"; livet.textContent = "見られなくなりました"; clearInterval(timer); return; }
+      if (r.status === 401 || r.status === 403 || r.status === 404) { live.className = "live err"; livet.textContent = "見られなくなりました"; tipEl.textContent = "削除されたか、共有先から外されました。これ以上は新しい版に変わりません。"; clearInterval(timer); return; }
       if (!r.ok) throw new Error();
       const m = await r.json();
-      live.className = "live"; livet.textContent = "ライブ";
+      live.className = "live"; livet.textContent = "自動更新"; tipEl.textContent = LIVE_TIP;
       if (m.version !== version) {
         loadVersion(m.version);
         if (!editing()) setTitle(m.title);
         setUpdated(Date.parse(m.updated_at));
         toast("更新されました");
       } else if (m.title !== DATA.title && !editing()) setTitle(m.title);
-    } catch { live.className = "live err"; livet.textContent = "接続を待っています"; }
+    } catch { live.className = "live err"; livet.textContent = "接続を待っています"; tipEl.textContent = "サーバーにつながらないため、いまは新しい版を受け取れません。つながると自動で戻ります。"; }
     finally { busy = false; }
   }
   const timer = setInterval(poll, 2000);
@@ -1095,22 +1096,24 @@ ${isOwner ? `<input type="file" id="file" accept=".html,.htm,text/html" hidden>`
   return `${head(`${doc.title} - HTML Share`, css)}<body>${body}${scripts(user, data, script)}</body></html>`;
 }
 
-// ---- グループ ----
+// ---- 共有グループ ----
 
 type GroupView = { id: string; name: string; is_owner: boolean; owner_email: string; members: string[] };
 
 export function groupsPage(user: User, groups: GroupView[]): string {
   const body = `<div class="pagehead">
-<div><h1>グループ</h1><p class="lead">メールアドレスの集まりです。グループに共有すると、メンバー全員とグループのオーナーが見られます。</p></div>
+<div><h1>共有グループ</h1><p class="lead">決まった顔ぶれをまとめて登録できます。</p></div>
 <span class="sp"></span>
-<button class="btn primary" id="new">${ICON.plus}新しいグループ</button>
+<button class="btn primary" id="new">${ICON.plus}新しい共有グループ</button>
 </div>
 <section id="list"></section>`;
   const script = String.raw`
 function gcard(g) {
   const members = g.members.map((m) => ({ label: m }));
+  const more = h("button", { type: "button", class: "icon-btn gmore", "aria-label": "「" + g.name + "」のメニュー", "aria-haspopup": "menu", html: ICON.more,
+    onclick: (e) => { e.preventDefault(); e.stopPropagation(); openMenu(more, [{ label: "複製", icon: "copy", run: () => duplicateGroup(g) }]); } });
   return h("a", { class: "gcard", href: "/groups/" + g.id },
-    h("div", { class: "gh" }, avatar(g.name, { group: true, size: "lg" }), h("div", { style: "min-width:0" }, h("h3", null, g.name), h("div", { class: "gs" }, g.is_owner ? "自分がオーナー" : "オーナー: " + g.owner_email))),
+    h("div", { class: "gh" }, avatar(g.name, { group: true, size: "lg" }), h("div", { style: "min-width:0;flex:1" }, h("h3", null, g.name), h("div", { class: "gs" }, g.is_owner ? "自分がオーナー" : "オーナー: " + g.owner_email)), more),
     h("div", { class: "foot" }, members.length ? avatarStack(members, 6, "md") : null, h("span", null, members.length ? members.length + " 人" : "メンバーはまだいません")));
 }
 function render() {
@@ -1118,26 +1121,26 @@ function render() {
   if (!DATA.groups.length) {
     box.replaceChildren(h("div", { class: "empty" },
       h("div", { class: "ill", html: svgAt("users", 28) }),
-      h("h2", null, "グループはまだありません"),
+      h("h2", null, "共有グループはまだありません"),
       h("p", null, "よく共有する相手をまとめておくと、共有のときに名前を 1 つ入れるだけで済みます。"),
-      h("button", { type: "button", class: "btn primary", onclick: create }, icon("plus"), "グループを作る")));
+      h("button", { type: "button", class: "btn primary", onclick: create }, icon("plus"), "共有グループを作る")));
     return;
   }
   box.replaceChildren(h("div", { class: "grid" }, DATA.groups.map(gcard)));
 }
 function create() {
-  const name = h("input", { class: "field", type: "text", placeholder: "例: 開発チーム", "aria-label": "グループ名" });
+  const name = h("input", { class: "field", type: "text", placeholder: "例: 開発チーム", "aria-label": "共有グループ名" });
   let contacts = { emails: [], groups: [] };
   const ci = chipInput({ placeholder: "メールアドレスを入力（Enter で確定）", getCandidates: () => contacts.emails.map((e) => ({ type: "email", value: e })) });
   loadContacts().then((c) => { contacts = c; ci.refresh(); }).catch(() => {});
   const go = h("button", { type: "button", class: "btn primary" }, "作る");
-  const d = dialog({ title: "新しいグループ", body: h("div", null, h("label", { class: "label" }, "グループ名"), name, h("div", { style: "height:16px" }), h("label", { class: "label" }, "メンバー"), ci.el, h("p", { class: "share-hint" }, "あとから足したり外したりできます。")),
+  const d = dialog({ title: "新しい共有グループ", body: h("div", null, h("label", { class: "label" }, "共有グループ名"), name, h("div", { style: "height:16px" }), h("label", { class: "label" }, "メンバー"), ci.el),
     actions: [h("button", { type: "button", class: "btn", onclick: () => d.close() }, "キャンセル"), go] });
   name.focus();
   name.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); ci.focus(); } });
   go.addEventListener("click", async () => {
     ci.commit();
-    if (!name.value.trim()) { toast("グループ名を入れてください", "err"); name.focus(); return; }
+    if (!name.value.trim()) { toast("共有グループ名を入れてください", "err"); name.focus(); return; }
     if (ci.bad().length) { toast("形が正しくないメールアドレスがあります", "err"); return; }
     go.disabled = true;
     try { const g = await api("POST", "/api/groups", { name: name.value.trim(), members: ci.tokens().map((t) => t.value) }); location.href = "/groups/" + g.id; }
@@ -1150,18 +1153,18 @@ function fromHash() { if (location.hash === "#new") { history.replaceState(null,
 fromHash();
 addEventListener("hashchange", fromHash);
 `;
-  return layout({ title: "グループ", body, user, nav: "groups", data: { groups }, script });
+  return layout({ title: "共有グループ", body, user, nav: "groups", data: { groups }, script });
 }
 
 export function groupPage(user: User, g: GroupView): string {
-  const body = `<a class="crumb" href="/groups">${ICON.back}グループ</a>
+  const body = `<a class="crumb" href="/groups">${ICON.back}共有グループ</a>
 <div class="pagehead" style="align-items:center;flex-wrap:nowrap">
 <span id="gav"></span>
 <div style="min-width:0;flex:1">
 <h1>${g.is_owner ? `<button class="inline-title" id="t" title="クリックで名前を変更">${esc(g.name)}</button>` : esc(g.name)}</h1>
 <p class="lead" style="margin-top:2px">${g.is_owner ? "自分がオーナー" : `オーナー: ${esc(g.owner_email)}`} · <span id="cnt">${g.members.length}</span> 人のメンバー</p>
 </div>
-${g.is_owner ? `<button class="icon-btn" id="more" aria-label="その他の操作" aria-haspopup="menu">${ICON.more}</button>` : ""}
+<button class="icon-btn" id="more" aria-label="その他の操作" aria-haspopup="menu">${ICON.more}</button>
 </div>
 <div class="panel">
 <h2>メンバー</h2>
@@ -1197,17 +1200,18 @@ if (g.is_owner) {
     if (await patch({ add: t.map((x) => x.value) }, t.length + " 人を追加しました")) ci.clear();
   });
   inlineEdit($("#t"), () => g.name, async (v) => { const r = await api("PATCH", "/api/groups/" + g.id, { name: v }); g.name = r.name; document.title = r.name + " - HTML Share"; });
-  const more = $("#more");
-  more.addEventListener("click", () => openMenu(more, [
-    { label: "名前を変更", icon: "pencil", run: () => $("#t").click() },
-    "-",
-    { label: "グループを削除", icon: "trash", danger: true, run: async () => {
-      const ok = await confirmDialog({ title: "「" + g.name + "」を削除しますか？", message: "このグループへの共有もすべて消え、メンバーは共有された HTML を見られなくなります。", ok: "削除", danger: true });
-      if (!ok) return;
-      try { await api("DELETE", "/api/groups/" + g.id); location.href = "/groups"; } catch (e) { toast(e.message, "err"); }
-    } },
-  ]));
 }
+const more = $("#more");
+more.addEventListener("click", () => openMenu(more, g.is_owner ? [
+  { label: "名前を変更", icon: "pencil", run: () => $("#t").click() },
+  { label: "複製", icon: "copy", run: () => duplicateGroup(g) },
+  "-",
+  { label: "共有グループを削除", icon: "trash", danger: true, run: async () => {
+    const ok = await confirmDialog({ title: "「" + g.name + "」を削除しますか？", message: "この共有グループへの共有もすべて消え、メンバーは共有された HTML を見られなくなります。", ok: "削除", danger: true });
+    if (!ok) return;
+    try { await api("DELETE", "/api/groups/" + g.id); location.href = "/groups"; } catch (e) { toast(e.message, "err"); }
+  } },
+] : [{ label: "複製", icon: "copy", run: () => duplicateGroup(g) }]));
 `;
   return layout({ title: g.name, body, user, nav: "groups", data: { group: g }, script, narrow: true });
 }
@@ -1217,14 +1221,26 @@ if (g.is_owner) {
 export function helpPage(user: User | null, origin: string): string {
   const o = esc(origin);
   const body = `<h1>使い方</h1>
-<p class="lead">HTML を 1 つのファイルで置き、メールアドレスかグループに共有します。中身を直すと、開いている人の画面も数秒で変わります。やり方は 3 通りです。</p>
+<p class="lead">HTML を 1 つのファイルで置き、メールアドレスか共有グループに共有します。中身を直すと、開いている人の画面も数秒で変わります。</p>
+<section class="panel setup" id="setup">
+<div class="ph"><span class="gicon">${ICON.spark}</span><div><h2>まず環境を作る</h2><p>下の文をコピーして Claude Code に貼ると、CLI とプラグインを入れてくれます。</p></div></div>
+<pre id="setup-text">html-share を使えるようにして。
+1. \`npm i -g github:ao-atomic/html-share\` で CLI を入れる（Node.js 22 以上）
+2. \`html-share setup --server ${o}\` を実行する（ブラウザが開くので、私が Google でログインして「許可する」を押す）
+3. 終わったら、私が Claude Code に打つ次の 2 行を案内する
+   /plugin marketplace add ao-atomic/html-share
+   /plugin install html-share@html-share</pre>
+<button type="button" class="btn primary" id="copy-setup">${ICON.link}<span class="lab">コピー</span></button>
+</section>
+<details class="more-howto">
+<summary>くわしいやり方（Web・Claude Code・CLI）</summary>
 <div class="toc"><a class="btn sm" href="#web">${ICON.monitor}Web で</a><a class="btn sm" href="#claude">${ICON.spark}Claude Code で</a><a class="btn sm" href="#cli">${ICON.terminal}CLI で</a></div>
 <div class="howto">
 <section class="panel" id="web">
 <div class="ph"><span class="gicon">${ICON.monitor}</span><div><h2>Web で共有する</h2><p>いちばん手軽。インストールは要りません。</p></div></div>
 <ol class="steps">
 <li><a href="/">HTML の一覧</a>に HTML ファイルをドラッグ＆ドロップするか、右上の「アップロード」から選びます。</li>
-<li>開いた画面の「共有」を押し、メールアドレスかグループ名を入れて「共有」を押します。相手にはお知らせのメールが届きます。</li>
+<li>開いた画面の「共有」を押し、メールアドレスか共有グループ名を入れて「共有」を押します。お知らせのメールは送らないので、リンクは自分で伝えてください。</li>
 <li>直したいときは、閲覧ページの「⋯」→「中身を差し替え」で新しいファイルを選びます。開いている人の画面も変わります。</li>
 </ol>
 </section>
@@ -1252,8 +1268,10 @@ html-share share report.html --add c@example.com --remove a@example.com
 html-share ls</pre></li>
 </ol>
 </section>
-</div>`;
-  return layout({ title: "使い方", body, user, nav: "help", narrow: true });
+</div>
+</details>`;
+  const script = String.raw`$("#copy-setup").addEventListener("click", (e) => copyText($("#setup-text").textContent, e.currentTarget));`;
+  return layout({ title: "使い方", body, user, nav: "help", narrow: true, script });
 }
 
 // ---- CLI のログイン許可 ----

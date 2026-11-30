@@ -4,11 +4,10 @@
 
 ## できること
 
-- **メールアドレスに共有する**: 共有された人はメールのログインリンクでログインし、ブラウザで見ます。
+- **メールアドレスに共有する**: 共有された人は、そのメールアドレスの Google アカウントでログインし、ブラウザで見ます。
 - **グループに共有する**: メールアドレスの集まり（グループ）を作って、まとめて共有できます。
 - **あとから直す**: 共有済みの HTML の中身・タイトルを差し替えたり、共有先を足したり外したりできます。
 - **保存するとすぐ反映される**: 手元で HTML を保存すると、開いている人の画面が 2 秒ほどで自動で読み直されます（スクロール位置はそのまま）。
-- **共有のお知らせ**: 新しく見られるようになった人に「◯◯さんが「タイトル」を共有しました」とメールが届きます。
 
 見られるのは、オーナー・メールで共有された人・共有されたグループのメンバーとそのグループのオーナーだけです。ログインは誰でもできますが、見えるのは自分に共有されたものだけです。アップロードできるのは、決められたドメイン（既定は `atomic-software.co.jp`）のメールの人だけです。
 
@@ -69,7 +68,7 @@ html-share logout
 ```
 
 - タイトルを省くと、HTML の `<title>`、なければファイル名になります（`--title` で指定もできます）。
-- お知らせメールを送りたくないときは `--no-notify` を付けます。
+- 共有してもお知らせのメールは送りません。リンクは自分で伝えます（`--no-notify` は前の版との互換のために受け付けるだけで、何もしません）。
 - 設定は `~/.config/html-share/config.json` に入ります（サーバー・トークン・「ファイルの絶対パス → HTML の ID」の対応）。別の場所にしたいときは環境変数 `HTML_SHARE_CONFIG` で指定します。
 - CLI のトークンは 1 年間有効です。
 
@@ -78,7 +77,7 @@ html-share logout
 サーバーの URL をブラウザで開くと使えます。
 
 - `/` … 「自分の HTML」「共有された HTML」をタブで切り替えるカード一覧（中身の縮小プレビューつき）。右上の「アップロード」か、画面へのドラッグ＆ドロップで置ける。カードの「⋯」から共有・名前の変更・削除
-- `/d/:id` … 閲覧ページ。上のバーにタイトル（オーナーはクリックで名前を変更）・オーナー・更新時刻・「ライブ」の印・（オーナーなら）「共有」ボタンと「⋯」（新しいタブで開く・中身を差し替え・削除）。更新を受けると「更新されました」と出る
+- `/d/:id` … 閲覧ページ。上のバーにタイトル（オーナーはクリックで名前を変更）・オーナー・更新時刻・「自動更新」の印と「?」の説明（オーナーだけに出る）・（オーナーなら）「共有」ボタンと「⋯」（新しいタブで開く・中身を差し替え・削除）。更新を受けると「更新されました」と出る
 - 共有ダイアログ … 一覧と閲覧ページから開く。メールでもグループ名でも 1 つの欄に入れられ、前に共有した人と自分のグループを候補に出す。アクセスできる人の一覧から外せる。`/docs/:id`（旧・共有設定）は `/d/:id` に転送
 - `/help` … 使い方（Web・Claude Code・CLI）
 - `/groups`、`/groups/:id` … グループの作成・メンバーの編集・削除
@@ -124,7 +123,7 @@ HTML を人に見せるときは `html-share` CLI を使う。
 
 ## Cloudflare での初期設定（管理者が 1 回だけ）
 
-前提: Cloudflare のアカウントと、メール送信用の [Resend](https://resend.com/) のアカウント。
+前提: Cloudflare のアカウントと、Google Cloud のプロジェクト（ログイン用の OAuth クライアントを作るため）。
 
 ```sh
 npm install
@@ -140,18 +139,22 @@ npx wrangler r2 bucket create html-share
 # テーブルを作る
 npx wrangler d1 migrations apply DB --remote
 
-# メール送信のキー
-npx wrangler secret put RESEND_API_KEY
+# Google ログイン（下の「Google ログインの設定」で作った値）
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put GOOGLE_CLIENT_SECRET
 ```
-
-Resend 側では、送信元にするドメインを認証します（Resend の管理画面の Domains でドメインを足し、表示された DNS レコード（SPF・DKIM）を登録）。認証したドメインのアドレスを `wrangler.toml` の `MAIL_FROM` に書きます。
 
 ```toml
 [vars]
 UPLOADER_DOMAINS = "atomic-software.co.jp"   # アップロードできるドメイン。カンマ区切り、"*" で全員
-MAIL_FROM = "HTML Share <noreply@example.co.jp>"
-DEV_SHOW_LOGIN_LINK = "false"                 # 本番では false のまま
 ```
+
+### Google ログインの設定
+
+1. [Google Cloud コンソール](https://console.cloud.google.com/) の「API とサービス」→「OAuth 同意画面」で、アプリ名を入れて作る（スコープは `openid` と `email` だけ）。社外の Gmail の人にも見せるなら、対象は「外部」にして公開状態を「本番」にする。
+2. 「認証情報」→「認証情報を作成」→「OAuth クライアント ID」。種類は「ウェブ アプリケーション」。
+3. 「承認済みのリダイレクト URI」に `https://html-share.<サブドメイン>.workers.dev/auth/google/callback` を足す（ローカルで試すなら `http://localhost:8787/auth/google/callback` も）。
+4. 表示されたクライアント ID とシークレットを、上の `wrangler secret put` で入れる。
 
 最後に公開します。
 
@@ -165,13 +168,13 @@ npx wrangler deploy
 
 ```sh
 npm install
-cp .dev.vars.example .dev.vars     # DEV_SHOW_LOGIN_LINK=true・UPLOADER_DOMAINS=*
+cp .dev.vars.example .dev.vars     # UPLOADER_DOMAINS=*・GOOGLE_CLIENT_ID・GOOGLE_CLIENT_SECRET
 npx wrangler d1 migrations apply DB --local
 npx wrangler dev                   # http://localhost:8787
 npx tsc --noEmit                   # 型チェック
 ```
 
-`RESEND_API_KEY` がないときはメールを送らず、ログインリンクとお知らせメールの中身を wrangler のログに出します。`DEV_SHOW_LOGIN_LINK=true` のときはログイン画面にもリンクが出ます。
+ローカルでもログインは Google です。OAuth クライアントのリダイレクト URI に `http://localhost:8787/auth/google/callback` を足しておきます。
 
 CLI はローカルのサーバーに向けて試せます。
 
@@ -182,7 +185,7 @@ node cli/html-share.mjs login --server http://localhost:8787
 ## しくみ
 
 - **構成**: Cloudflare Workers（TypeScript・Hono）、R2（HTML 本体）、D1（そのほか）。
-- **ログイン**: メールのログインリンク。リンク先は「ログインする」ボタンだけのページで、ボタンを押したとき（POST）に初めてトークンを使います（メールのリンクを自動で開くスキャナにトークンを使われないため）。トークンは 15 分、セッションは 30 日。DB にはトークンの sha256 だけを保存します。同じメールへの送信は 10 分に 5 回まで。Cookie は HttpOnly・Secure・SameSite=Lax。
+- **ログイン**: Google のみ（OpenID Connect の認可コードフロー・state と PKCE つき）。ID トークンはトークンエンドポイントから直接受け取り、`iss`・`aud`・`exp`・`email_verified` を確かめて、そのメールアドレスのユーザーとしてログインします。セッションは 30 日。DB にはトークンの sha256 だけを保存します。Cookie は HttpOnly・Secure・SameSite=Lax。
 - **CLI のログイン**: デバイスフロー。`html-share login` が出したコードをブラウザで確かめて「許可」すると、CLI 用のトークン（1 年）が発行されます。
 - **CSRF 対策**: Bearer トークンでない GET 以外のリクエストは、Origin ヘッダーが自分のサイトと一致しなければ 403。
 - **共有 HTML の隔離**: 共有 HTML は `/raw/:id` から `Content-Security-Policy: sandbox ...`（`allow-same-origin` なし）付きで返し、ビューアの iframe にも同じ sandbox を付けています。共有 HTML の JavaScript は閲覧者の Cookie でこのアプリの API を叩けません。
@@ -201,7 +204,7 @@ node cli/html-share.mjs login --server http://localhost:8787
 | GET | `/api/docs/:id/meta` | `version`・`title`・`updated_at` |
 | GET | `/api/contacts` | 共有の候補。`emails`（自分が前に共有したメール・新しい順・最大 50）と `groups`（自分が見えるグループ・`member_count` つき） |
 | GET | `/api/docs/:id/shares` | 共有先 |
-| POST | `/api/docs/:id/shares` | `{add:{emails,groups}, remove:{emails,groups}, notify}` |
+| POST | `/api/docs/:id/shares` | `{add:{emails,groups}, remove:{emails,groups}}`（`notify` は受け付けるが無視する。`notified` はいつも空） |
 | GET / POST | `/api/groups` | 一覧 / `{name, members}` で作成 |
 | PATCH | `/api/groups/:id` | `{name?, add?, remove?}` |
 | DELETE | `/api/groups/:id` | 削除（このグループへの共有も消える） |

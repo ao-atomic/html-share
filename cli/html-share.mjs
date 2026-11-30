@@ -441,9 +441,9 @@ const HELP = `html-share — HTML をメールアドレス・グループに共�
 使い方:
   html-share setup [--server URL]          初回の設定（ログイン）
   html-share login [--server URL] [--no-open]
-  html-share push <file> [--to a@x,b@y] [--group 名前,...] [--title t] [--no-notify] [--json]
+  html-share push <file> [--to a@x,b@y] [--group 名前,...] [--title t] [--json]
   html-share watch <file> [push と同じオプション]   保存するたびに送る
-  html-share share <file|id> [--add a@x] [--remove a@x] [--add-group 名前] [--remove-group 名前] [--no-notify]
+  html-share share <file|id> [--add a@x] [--remove a@x] [--add-group 名前] [--remove-group 名前]
   html-share ls [--json]
   html-share open <file|id>
   html-share rm <file|id>

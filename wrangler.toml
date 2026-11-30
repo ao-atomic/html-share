@@ -5,10 +5,7 @@ compatibility_date = "2025-11-01"
 [vars]
 # アップロード（HTML の作成）ができるメールのドメイン。カンマ区切り。"*" で全員。
 UPLOADER_DOMAINS = "atomic-software.co.jp"
-# ログインリンク・共有のお知らせメールの差出人（Resend で認証したドメインのアドレス）
-MAIL_FROM = "HTML Share <onboarding@resend.dev>"
-# true のときログインリンクを画面にも出す（ローカル開発用。本番では false のまま）
-DEV_SHOW_LOGIN_LINK = "false"
+# ログインは Google のみ。GOOGLE_CLIENT_ID・GOOGLE_CLIENT_SECRET は `wrangler secret put` で入れる（README の「Google ログインの設定」）
 
 [[d1_databases]]
 binding = "DB"

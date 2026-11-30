@@ -6,14 +6,12 @@ import {
   type User,
   CAN_VIEW_SQL,
   CLI_DEVICE_TTL,
-  LOGIN_RATE_MAX,
-  LOGIN_RATE_WINDOW,
-  LOGIN_TOKEN_TTL,
   MAX_HTML_BYTES,
   SANDBOX,
   SESSION_COOKIE,
   WEB_SESSION_TTL,
   canUpload,
+  workspaceOk,
   canUseGroup,
   canView,
   createSession,
@@ -23,15 +21,13 @@ import {
   normEmail,
   parseEmails,
   randomId,
-  randomToken,
   randomUserCode,
   safeNext,
+  randomToken,
   sha256Hex,
   titleFromHtml,
   utf8Bytes,
-  viewerEmails,
 } from "./lib";
-import { loginMail, sendMail, shareMail } from "./mail";
 import {
   type ShareSummary,
   cliApprovePage,
@@ -41,7 +37,6 @@ import {
   homePage,
   loginPage,
   messagePage,
-  verifyPage,
   viewerPage,
 } from "./views";
 
@@ -52,6 +47,20 @@ type C = Context<AppEnv>;
 
 // Cookie を使わない（device_code で受け渡す）CLI の入口だけは Origin 確認の対象外
 const ORIGIN_EXEMPT = new Set(["/api/cli/start", "/api/cli/poll"]);
+
+// ---- 埋め込みの禁止（クリックジャッキング対策） ----
+// 自分の画面はどこにも埋め込ませない。/raw だけは自分の閲覧ページの iframe に入るので、自分のオリジンだけ許す
+// （/raw は sandbox で別オリジン扱いになるため 'self' ではなくオリジンを書く）
+app.use("*", async (c, next) => {
+  await next();
+  if (c.req.path.startsWith("/raw/")) {
+    const csp = c.res.headers.get("Content-Security-Policy");
+    c.res.headers.set("Content-Security-Policy", `${csp ? csp + "; " : ""}frame-ancestors ${new URL(c.req.url).origin}`);
+  } else {
+    c.res.headers.set("X-Frame-Options", "DENY");
+    c.res.headers.append("Content-Security-Policy", "frame-ancestors 'none'");
+  }
+});
 
 app.use("*", async (c, next) => {
   const method = c.req.method;
@@ -115,71 +124,104 @@ function loginRedirect(c: C): Response {
   return c.redirect(`/?next=${encodeURIComponent(u.pathname + u.search)}`);
 }
 
-// ---- ログイン（メールのリンク） ----
+// ---- ログイン（Google のみ） ----
+// OpenID Connect の認可コードフロー（state と PKCE つき）。ID トークンはトークンエンドポイントから
+// TLS で直接受け取るので、署名の検証は省き、iss・aud・exp・email_verified を確かめる。
 
-app.post("/api/login", async (c) => {
-  const body = await readJson<{ email?: string; next?: string }>(c);
-  const email = normEmail(body?.email ?? "");
-  if (!email) return err(c, 400, "bad_email", "メールアドレスの形が正しくありません。");
-  const now = Date.now();
-  const db = c.env.DB;
-  await db.batch([
-    db.prepare("DELETE FROM login_tokens WHERE expires_at < ?").bind(now),
-    db.prepare("DELETE FROM login_sends WHERE created_at < ?").bind(now - LOGIN_RATE_WINDOW),
-  ]);
-  const sent = await db
-    .prepare("SELECT COUNT(*) AS n FROM login_sends WHERE email = ? AND created_at > ?")
-    .bind(email, now - LOGIN_RATE_WINDOW)
-    .first<{ n: number }>();
-  if ((sent?.n ?? 0) >= LOGIN_RATE_MAX) {
-    return err(c, 429, "rate_limited", "短い時間に送りすぎています。10 分ほど待ってからもう一度試してください。");
+const OAUTH_COOKIE = "hs_oauth";
+const GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
+const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
+
+function b64url(bytes: Uint8Array): string {
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function b64urlJson<T>(part: string): T {
+  const s = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(s, (ch) => ch.charCodeAt(0)))) as T;
+}
+
+function loginFailed(c: C, text: string) {
+  return c.html(messagePage("ログインできませんでした", text, null), 400);
+}
+
+app.get("/login/google", async (c) => {
+  if (!c.env.GOOGLE_CLIENT_ID || !c.env.GOOGLE_CLIENT_SECRET) {
+    return c.html(messagePage("ログインできません", "Google ログインの設定（GOOGLE_CLIENT_ID・GOOGLE_CLIENT_SECRET）がまだありません。", null), 500);
   }
-  const token = randomToken(32);
-  await db.batch([
-    db
-      .prepare("INSERT INTO login_tokens (token_hash, email, next, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(await sha256Hex(token), email, safeNext(body?.next), now + LOGIN_TOKEN_TTL, now),
-    db.prepare("INSERT INTO login_sends (email, created_at) VALUES (?, ?)").bind(email, now),
-  ]);
-  const link = `${origin(c)}/login/verify?token=${encodeURIComponent(token)}`;
-  if (!c.env.RESEND_API_KEY) console.log(`[login] ${email} のログインリンク: ${link}`);
+  const state = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+  const next = safeNext(c.req.query("next"));
+  setCookie(c, OAUTH_COOKIE, JSON.stringify({ state, verifier, next }), {
+    httpOnly: true,
+    secure: true,
+    sameSite: "Lax",
+    path: "/auth/google",
+    maxAge: 600,
+  });
+  const q = new URLSearchParams({
+    client_id: c.env.GOOGLE_CLIENT_ID,
+    redirect_uri: `${origin(c)}/auth/google/callback`,
+    response_type: "code",
+    scope: "openid email",
+    state,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    prompt: "select_account",
+  });
+  return c.redirect(`${GOOGLE_AUTH}?${q}`);
+});
+
+app.get("/auth/google/callback", async (c) => {
+  const raw = getCookie(c, OAUTH_COOKIE);
+  deleteCookie(c, OAUTH_COOKIE, { path: "/auth/google", secure: true });
+  if (c.req.query("error")) return loginFailed(c, "Google でのログインが取り消されました。もう一度試してください。");
+  let saved: { state?: string; verifier?: string; next?: string } = {};
   try {
-    await sendMail(c.env, loginMail(email, link));
-  } catch {
-    return err(c, 500, "mail_failed", "メールを送れませんでした。時間をおいてもう一度試してください。");
+    saved = raw ? JSON.parse(raw) : {};
+  } catch {}
+  const code = c.req.query("code") ?? "";
+  if (!code || !saved.state || !saved.verifier || c.req.query("state") !== saved.state) {
+    return loginFailed(c, "ログインの途中で時間が切れたか、別のタブで始めたログインです。もう一度試してください。");
   }
-  const res: Record<string, unknown> = { ok: true };
-  if (c.env.DEV_SHOW_LOGIN_LINK === "true") res.dev_link = link;
-  return c.json(res);
-});
-
-// メールのリンク先。リンクスキャナが開いても消費されないよう、ボタンだけのページを返す
-app.get("/login/verify", async (c) => {
-  const token = c.req.query("token") ?? "";
-  // 読むだけ（消費しない）。どのアドレスでログインするかを画面に出すため
-  const row = await c.env.DB.prepare("SELECT email, expires_at FROM login_tokens WHERE token_hash = ?")
-    .bind(await sha256Hex(token))
-    .first<{ email: string; expires_at: number }>();
-  if (!row || row.expires_at < Date.now()) {
-    return c.html(messagePage("ログインできませんでした", "リンクの期限が切れたか、すでに使われています。もう一度ログインのメールを送ってください。", null), 400);
+  const res = await fetch(GOOGLE_TOKEN, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: c.env.GOOGLE_CLIENT_ID ?? "",
+      client_secret: c.env.GOOGLE_CLIENT_SECRET ?? "",
+      redirect_uri: `${origin(c)}/auth/google/callback`,
+      grant_type: "authorization_code",
+      code_verifier: saved.verifier,
+    }),
+  });
+  if (!res.ok) {
+    console.log(`[google] token exchange failed: ${res.status} ${await res.text()}`);
+    return loginFailed(c, "Google から応答を受け取れませんでした。時間をおいてもう一度試してください。");
   }
-  return c.html(verifyPage(token, row.email));
-});
-
-app.post("/login/verify", async (c) => {
-  const form = await c.req.parseBody();
-  const token = typeof form.token === "string" ? form.token : "";
+  const tok = (await res.json()) as { id_token?: string };
+  let claims: { iss?: string; aud?: string; exp?: number; email?: string; email_verified?: boolean | string; hd?: string } = {};
+  try {
+    claims = b64urlJson(tok.id_token?.split(".")[1] ?? "");
+  } catch {}
+  const issOk = claims.iss === "https://accounts.google.com" || claims.iss === "accounts.google.com";
+  const verified = claims.email_verified === true || claims.email_verified === "true";
+  if (!issOk || claims.aud !== c.env.GOOGLE_CLIENT_ID || !claims.exp || claims.exp * 1000 < Date.now()) {
+    return loginFailed(c, "Google からの応答を確かめられませんでした。もう一度試してください。");
+  }
+  const email = normEmail(claims.email ?? "");
+  if (!email || !verified) return loginFailed(c, "この Google アカウントのメールアドレスは確認済みではないため、ログインできません。");
+  // アップロードできるドメインのアドレスは、その会社の Google Workspace のアカウント（hd が一致）だけ通す。
+  // 会社のアドレスで作った個人の Google アカウントでアップロードできてしまうのを防ぐ
+  if (canUpload(c.env, email) && !workspaceOk(c.env, email, claims.hd)) {
+    return loginFailed(c, "会社のメールアドレスは、会社の Google アカウントでログインしてください。");
+  }
   const db = c.env.DB;
-  const hash = await sha256Hex(token);
-  // 取り出しと削除を 1 文で（同じトークンの二重使用を防ぐ）
-  const row = await db
-    .prepare("DELETE FROM login_tokens WHERE token_hash = ? RETURNING email, next, expires_at")
-    .bind(hash)
-    .first<{ email: string; next: string | null; expires_at: number }>();
-  if (!row || row.expires_at < Date.now()) {
-    return c.html(messagePage("ログインできませんでした", "リンクの期限が切れたか、すでに使われています。もう一度ログインのメールを送ってください。", null), 400);
-  }
-  const user = await getOrCreateUser(db, row.email);
+  const user = await getOrCreateUser(db, email);
   const session = await createSession(db, user.id, "web");
   setCookie(c, SESSION_COOKIE, session, {
     httpOnly: true,
@@ -188,7 +230,7 @@ app.post("/login/verify", async (c) => {
     path: "/",
     maxAge: Math.floor(WEB_SESSION_TTL / 1000),
   });
-  return c.redirect(safeNext(row.next), 303);
+  return c.redirect(safeNext(saved.next), 303);
 });
 
 app.post("/api/logout", async (c) => {
@@ -433,7 +475,17 @@ async function sharesOf(c: C, docId: string): Promise<ShareSummary> {
   )
     .bind(docId)
     .all<{ id: string; name: string; member_count: number }>();
-  return { emails: emails.results.map((r) => r.email), groups: groups.results };
+  // 共有ダイアログで、共有グループの行を開くとメンバーが見えるように
+  const members = await c.env.DB.prepare(
+    `SELECT m.group_id, m.email FROM group_members m JOIN doc_group_shares s ON s.group_id = m.group_id
+     WHERE s.doc_id = ? ORDER BY m.email`,
+  )
+    .bind(docId)
+    .all<{ group_id: string; email: string }>();
+  return {
+    emails: emails.results.map((r) => r.email),
+    groups: groups.results.map((g) => ({ ...g, members: members.results.filter((m) => m.group_id === g.id).map((m) => m.email) })),
+  };
 }
 
 /** 一覧のカードに出す、自分の HTML ごとの共有先 */
@@ -476,6 +528,7 @@ app.get("/api/docs/:id/shares", async (c) => {
 type ShareBody = {
   add?: { emails?: unknown; groups?: unknown };
   remove?: { emails?: unknown; groups?: unknown };
+  /** 共有のお知らせメールはやめた。古い CLI が送ってくるので受け取るだけ */
   notify?: boolean;
 };
 
@@ -497,11 +550,10 @@ app.post("/api/docs/:id/shares", async (c) => {
   const rmG = strList(body.remove?.groups);
   for (const g of addG) {
     if (!(await canUseGroup(c.env.DB, u, g))) {
-      return err(c, 403, "group_forbidden", "共有できるのは、自分がメンバーかオーナーのグループだけです。");
+      return err(c, 403, "group_forbidden", "共有できるのは、自分がメンバーかオーナーの共有グループだけです。");
     }
   }
   const db = c.env.DB;
-  const before = await viewerEmails(db, d.id);
   const now = Date.now();
   const stmts: D1PreparedStatement[] = [];
   for (const e of rmE.ok) stmts.push(db.prepare("DELETE FROM doc_email_shares WHERE doc_id = ? AND email = ?").bind(d.id, e));
@@ -518,15 +570,7 @@ app.post("/api/docs/:id/shares", async (c) => {
     );
   }
   if (stmts.length) await db.batch(stmts);
-  const after = await viewerEmails(db, d.id);
-  const added = [...after].filter((e) => !before.has(e) && e !== u.email);
-  if (body.notify !== false && added.length) {
-    const link = `${origin(c)}/d/${d.id}`;
-    c.executionCtx.waitUntil(
-      Promise.allSettled(added.map((to) => sendMail(c.env, shareMail(to, u.email, d.title, link)))).then(() => undefined),
-    );
-  }
-  return c.json({ ...(await sharesOf(c, d.id)), notified: body.notify !== false ? added : [] });
+  return c.json({ ...(await sharesOf(c, d.id)), notified: [] });
 });
 
 // ---- 共有 HTML 本体 ----
@@ -606,7 +650,7 @@ app.get("/api/contacts", async (c) => {
   const groups = await visibleGroups(c, u);
   return c.json({
     emails: results.map((r) => r.email),
-    groups: groups.map((g) => ({ id: g.id, name: g.name, is_owner: g.is_owner, owner_email: g.owner_email, member_count: g.members.length })),
+    groups: groups.map((g) => ({ id: g.id, name: g.name, is_owner: g.is_owner, owner_email: g.owner_email, member_count: g.members.length, members: g.members })),
   });
 });
 
@@ -621,12 +665,12 @@ app.post("/api/groups", async (c) => {
   if (u instanceof Response) return u;
   const body = await readJson<{ name?: string; members?: unknown }>(c);
   const name = cleanTitle(body?.name);
-  if (!name) return err(c, 400, "bad_name", "グループ名を入れてください。");
+  if (!name) return err(c, 400, "bad_name", "共有グループ名を入れてください。");
   const members = parseEmails(body?.members ?? []);
   if (members.bad.length) return err(c, 400, "bad_email", `メールアドレスの形が正しくありません: ${members.bad.join(", ")}`);
   const db = c.env.DB;
   const exists = await db.prepare("SELECT 1 FROM user_groups WHERE owner_id = ? AND name = ?").bind(u.id, name).first();
-  if (exists) return err(c, 409, "duplicate", `「${name}」という名前のグループはすでにあります。`);
+  if (exists) return err(c, 409, "duplicate", `「${name}」という名前の共有グループはすでにあります。`);
   const id = randomId(12);
   await db.batch([
     db.prepare("INSERT INTO user_groups (id, owner_id, name, created_at) VALUES (?, ?, ?, ?)").bind(id, u.id, name, Date.now()),
@@ -639,16 +683,16 @@ app.patch("/api/groups/:id", async (c) => {
   const u = requireUser(c);
   if (u instanceof Response) return u;
   const g = await findGroup(c, u, c.req.param("id"));
-  if (!g) return err(c, 404, "not_found", "グループが見つかりません。");
-  if (g.owner_id !== u.id) return err(c, 403, "forbidden", "変更できるのはグループのオーナーだけです。");
+  if (!g) return err(c, 404, "not_found", "共有グループが見つかりません。");
+  if (g.owner_id !== u.id) return err(c, 403, "forbidden", "変更できるのは共有グループのオーナーだけです。");
   const body = (await readJson<{ name?: string; add?: unknown; remove?: unknown }>(c)) ?? {};
   const db = c.env.DB;
   const stmts: D1PreparedStatement[] = [];
   if (body.name !== undefined) {
     const name = cleanTitle(body.name);
-    if (!name) return err(c, 400, "bad_name", "グループ名を入れてください。");
+    if (!name) return err(c, 400, "bad_name", "共有グループ名を入れてください。");
     const dup = await db.prepare("SELECT 1 FROM user_groups WHERE owner_id = ? AND name = ? AND id != ?").bind(u.id, name, g.id).first();
-    if (dup) return err(c, 409, "duplicate", `「${name}」という名前のグループはすでにあります。`);
+    if (dup) return err(c, 409, "duplicate", `「${name}」という名前の共有グループはすでにあります。`);
     stmts.push(db.prepare("UPDATE user_groups SET name = ? WHERE id = ?").bind(name, g.id));
   }
   const add = parseEmails(body.add ?? []);
@@ -667,8 +711,8 @@ app.delete("/api/groups/:id", async (c) => {
   const u = requireUser(c);
   if (u instanceof Response) return u;
   const g = await findGroup(c, u, c.req.param("id"));
-  if (!g) return err(c, 404, "not_found", "グループが見つかりません。");
-  if (g.owner_id !== u.id) return err(c, 403, "forbidden", "削除できるのはグループのオーナーだけです。");
+  if (!g) return err(c, 404, "not_found", "共有グループが見つかりません。");
+  if (g.owner_id !== u.id) return err(c, 403, "forbidden", "削除できるのは共有グループのオーナーだけです。");
   const db = c.env.DB;
   await db.batch([
     db.prepare("DELETE FROM doc_group_shares WHERE group_id = ?").bind(g.id),
@@ -715,7 +759,7 @@ app.get("/groups/:id", async (c) => {
   const u = c.get("user");
   if (!u) return loginRedirect(c);
   const g = await findGroup(c, u, c.req.param("id"));
-  if (!g) return c.html(messagePage("見つかりません", "グループが見つからないか、見る権限がありません。", u), 404);
+  if (!g) return c.html(messagePage("見つかりません", "共有グループが見つからないか、見る権限がありません。", u), 404);
   return c.html(groupPage(u, await groupView(c, u, g)));
 });
 

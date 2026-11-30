@@ -2,9 +2,8 @@ export type Env = {
   DB: D1Database;
   BUCKET: R2Bucket;
   UPLOADER_DOMAINS?: string;
-  MAIL_FROM?: string;
-  DEV_SHOW_LOGIN_LINK?: string;
-  RESEND_API_KEY?: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 };
 
 export type User = { id: string; email: string; can_upload: boolean };
@@ -17,12 +16,9 @@ export type AppEnv = {
 
 export const MINUTE = 60 * 1000;
 export const DAY = 24 * 60 * MINUTE;
-export const LOGIN_TOKEN_TTL = 15 * MINUTE;
 export const WEB_SESSION_TTL = 30 * DAY;
 export const CLI_SESSION_TTL = 365 * DAY;
 export const CLI_DEVICE_TTL = 10 * MINUTE;
-export const LOGIN_RATE_WINDOW = 10 * MINUTE;
-export const LOGIN_RATE_MAX = 5;
 export const MAX_HTML_BYTES = 10 * 1024 * 1024;
 export const SESSION_COOKIE = "hs_session";
 
@@ -109,6 +105,12 @@ export function canUpload(env: Env, email: string): boolean {
   return list.includes(domain);
 }
 
+/** Google の ID トークンの hd（Workspace のドメイン）が、メールのドメインと同じか。UPLOADER_DOMAINS が "*" なら見ない */
+export function workspaceOk(env: Env, email: string, hd: string | undefined): boolean {
+  if ((env.UPLOADER_DOMAINS ?? "").split(",").map((s) => s.trim()).includes("*")) return true;
+  return !!hd && hd.toLowerCase() === (email.split("@")[1] ?? "");
+}
+
 /** ログイン後の戻り先。自サイト内のパスだけ許す */
 export function safeNext(next: unknown): string {
   const s = typeof next === "string" ? next : "";
@@ -186,18 +188,6 @@ export async function canUseGroup(db: D1Database, user: User, groupId: string): 
   return !!r;
 }
 
-/** その HTML を見られる人のメール（オーナーを除く）。共有のお知らせの差分計算に使う */
-export async function viewerEmails(db: D1Database, docId: string): Promise<Set<string>> {
-  const { results } = await db
-    .prepare(
-      `SELECT email FROM doc_email_shares WHERE doc_id = ?1
-       UNION SELECT m.email FROM doc_group_shares gs JOIN group_members m ON m.group_id = gs.group_id WHERE gs.doc_id = ?1
-       UNION SELECT u.email FROM doc_group_shares gs JOIN user_groups g ON g.id = gs.group_id JOIN users u ON u.id = g.owner_id WHERE gs.doc_id = ?1`,
-    )
-    .bind(docId)
-    .all<{ email: string }>();
-  return new Set(results.map((r) => r.email));
-}
 
 export async function getOrCreateUser(db: D1Database, email: string): Promise<{ id: string; email: string }> {
   const found = await db.prepare("SELECT id, email FROM users WHERE email = ?").bind(email).first<{ id: string; email: string }>();
