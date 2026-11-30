@@ -6,14 +6,14 @@ compatibility_date = "2025-11-01"
 # アップロード（HTML の作成）ができるメールのドメイン。カンマ区切り。"*" で全員。
 UPLOADER_DOMAINS = "atomic-software.co.jp"
 # ログインリンク・共有のお知らせメールの差出人（Resend で認証したドメインのアドレス）
-MAIL_FROM = "HTML Share <noreply@example.com>"
+MAIL_FROM = "HTML Share <onboarding@resend.dev>"
 # true のときログインリンクを画面にも出す（ローカル開発用。本番では false のまま）
 DEV_SHOW_LOGIN_LINK = "false"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "html-share"
-database_id = "00000000-0000-0000-0000-000000000000" # wrangler d1 create の結果に置き換える
+database_id = "5b3e28f8-08e9-48fd-a039-cb0014d7891b"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
