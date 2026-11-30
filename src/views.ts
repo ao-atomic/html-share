@@ -996,7 +996,7 @@ button.live:hover,button.live:focus-visible{background:var(--hover);color:var(--
 <div class="vt"><div class="vt-title">${titleHtml}</div><div class="vt-meta"><span class="own">${isOwner ? "自分" : esc(doc.owner_email)} · </span><span id="u"></span></div></div>
 <span class="sp"></span>
 <span class="live-wrap"${isOwner ? "" : ` style="display:none"`}><button type="button" class="live" id="live" aria-describedby="livetip"><i></i><span class="lt" id="livet">自動更新</span><span class="qmark" aria-hidden="true">?</span></button><span class="tip" role="tooltip" id="livetip">ローカルで中身を変更すると、自動で更新されます。</span></span>
-${opts.firstTimer ? `<a class="try-link" href="/help#setup">自分も共有する</a>` : ""}
+${opts.firstTimer ? `<a class="try-link" href="/help#setup">自分の HTML も共有してみる</a>` : ""}
 ${isOwner ? `<button class="btn primary" id="share">${ICON.share}<span class="lab">共有</span></button>` : ""}
 <button class="icon-btn" id="more" aria-label="その他の操作" aria-haspopup="menu">${ICON.more}</button>
 ${isOwner ? `<input type="file" id="file" accept=".html,.htm,text/html" hidden>` : ""}
