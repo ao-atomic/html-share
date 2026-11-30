@@ -77,9 +77,10 @@ html-share logout
 
 サーバーの URL をブラウザで開くと使えます。
 
-- `/` … 「自分の HTML」「共有された HTML」の一覧、ファイルを選んでアップロード、CLI の始め方
-- `/d/:id` … 閲覧ページ。上のバーにタイトル・オーナー・更新時刻・「自動更新中」の印・（オーナーなら）共有設定・新しいタブで開く
-- `/docs/:id` … 共有設定（タイトル変更・中身の差し替え・共有先の削除・メール追加・グループ追加・お知らせの有無・削除）
+- `/` … 「自分の HTML」「共有された HTML」をタブで切り替えるカード一覧（中身の縮小プレビューつき）。右上の「アップロード」か、画面へのドラッグ＆ドロップで置ける。カードの「⋯」から共有・名前の変更・削除
+- `/d/:id` … 閲覧ページ。上のバーにタイトル（オーナーはクリックで名前を変更）・オーナー・更新時刻・「ライブ」の印・（オーナーなら）「共有」ボタンと「⋯」（新しいタブで開く・中身を差し替え・削除）。更新を受けると「更新されました」と出る
+- 共有ダイアログ … 一覧と閲覧ページから開く。メールでもグループ名でも 1 つの欄に入れられ、前に共有した人と自分のグループを候補に出す。アクセスできる人の一覧から外せる。`/docs/:id`（旧・共有設定）は `/d/:id` に転送
+- `/help` … 使い方（Web・Claude Code・CLI）
 - `/groups`、`/groups/:id` … グループの作成・メンバーの編集・削除
 
 ## AI エージェントから使う
@@ -198,6 +199,7 @@ node cli/html-share.mjs login --server http://localhost:8787
 | PATCH | `/api/docs/:id` | `{title}` |
 | DELETE | `/api/docs/:id` | 削除 |
 | GET | `/api/docs/:id/meta` | `version`・`title`・`updated_at` |
+| GET | `/api/contacts` | 共有の候補。`emails`（自分が前に共有したメール・新しい順・最大 50）と `groups`（自分が見えるグループ・`member_count` つき） |
 | GET | `/api/docs/:id/shares` | 共有先 |
 | POST | `/api/docs/:id/shares` | `{add:{emails,groups}, remove:{emails,groups}, notify}` |
 | GET / POST | `/api/groups` | 一覧 / `{name, members}` で作成 |

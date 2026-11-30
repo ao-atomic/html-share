@@ -33,10 +33,11 @@ import {
 } from "./lib";
 import { loginMail, sendMail, shareMail } from "./mail";
 import {
+  type ShareSummary,
   cliApprovePage,
-  docSettingsPage,
   groupPage,
   groupsPage,
+  helpPage,
   homePage,
   loginPage,
   messagePage,
@@ -153,9 +154,16 @@ app.post("/api/login", async (c) => {
 });
 
 // メールのリンク先。リンクスキャナが開いても消費されないよう、ボタンだけのページを返す
-app.get("/login/verify", (c) => {
+app.get("/login/verify", async (c) => {
   const token = c.req.query("token") ?? "";
-  return c.html(verifyPage(token));
+  // 読むだけ（消費しない）。どのアドレスでログインするかを画面に出すため
+  const row = await c.env.DB.prepare("SELECT email, expires_at FROM login_tokens WHERE token_hash = ?")
+    .bind(await sha256Hex(token))
+    .first<{ email: string; expires_at: number }>();
+  if (!row || row.expires_at < Date.now()) {
+    return c.html(messagePage("ログインできませんでした", "リンクの期限が切れたか、すでに使われています。もう一度ログインのメールを送ってください。", null), 400);
+  }
+  return c.html(verifyPage(token, row.email));
 });
 
 app.post("/login/verify", async (c) => {
@@ -414,16 +422,47 @@ app.get("/api/docs/:id/meta", async (c) => {
   return c.json({ id: d.id, version: d.version, title: d.title, updated_at: iso(d.updated_at) });
 });
 
-async function sharesOf(c: C, docId: string) {
+// groups の member_count は画面の表示用に足したもの（既存の id・name はそのまま）
+async function sharesOf(c: C, docId: string): Promise<ShareSummary> {
   const emails = await c.env.DB.prepare("SELECT email FROM doc_email_shares WHERE doc_id = ? ORDER BY created_at")
     .bind(docId)
     .all<{ email: string }>();
   const groups = await c.env.DB.prepare(
-    "SELECT g.id, g.name FROM doc_group_shares s JOIN user_groups g ON g.id = s.group_id WHERE s.doc_id = ? ORDER BY s.created_at",
+    `SELECT g.id, g.name, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS member_count
+     FROM doc_group_shares s JOIN user_groups g ON g.id = s.group_id WHERE s.doc_id = ? ORDER BY s.created_at`,
   )
     .bind(docId)
-    .all<{ id: string; name: string }>();
+    .all<{ id: string; name: string; member_count: number }>();
   return { emails: emails.results.map((r) => r.email), groups: groups.results };
+}
+
+/** 一覧のカードに出す、自分の HTML ごとの共有先 */
+async function sharesByDoc(c: C, ownerId: string): Promise<Map<string, ShareSummary>> {
+  const db = c.env.DB;
+  const emails = await db
+    .prepare(
+      `SELECT s.doc_id, s.email FROM doc_email_shares s JOIN docs d ON d.id = s.doc_id
+       WHERE d.owner_id = ? ORDER BY s.created_at`,
+    )
+    .bind(ownerId)
+    .all<{ doc_id: string; email: string }>();
+  const groups = await db
+    .prepare(
+      `SELECT s.doc_id, g.id, g.name, (SELECT COUNT(*) FROM group_members m WHERE m.group_id = g.id) AS member_count
+       FROM doc_group_shares s JOIN user_groups g ON g.id = s.group_id JOIN docs d ON d.id = s.doc_id
+       WHERE d.owner_id = ? ORDER BY s.created_at`,
+    )
+    .bind(ownerId)
+    .all<{ doc_id: string; id: string; name: string; member_count: number }>();
+  const map = new Map<string, ShareSummary>();
+  const get = (id: string) => {
+    let v = map.get(id);
+    if (!v) map.set(id, (v = { emails: [], groups: [] }));
+    return v;
+  };
+  for (const r of emails.results) get(r.doc_id).emails.push(r.email);
+  for (const r of groups.results) get(r.doc_id).groups.push({ id: r.id, name: r.name, member_count: r.member_count });
+  return map;
 }
 
 app.get("/api/docs/:id/shares", async (c) => {
@@ -554,6 +593,23 @@ async function findGroup(c: C, u: User, id: string): Promise<GroupRow | null> {
   return null;
 }
 
+// 共有ダイアログの候補: 自分が前に共有したメールアドレス（新しい順・最大 50）と、自分が見えるグループ
+app.get("/api/contacts", async (c) => {
+  const u = requireUser(c);
+  if (u instanceof Response) return u;
+  const { results } = await c.env.DB.prepare(
+    `SELECT s.email, MAX(s.created_at) AS last_at FROM doc_email_shares s JOIN docs d ON d.id = s.doc_id
+     WHERE d.owner_id = ? GROUP BY s.email ORDER BY last_at DESC LIMIT 50`,
+  )
+    .bind(u.id)
+    .all<{ email: string; last_at: number }>();
+  const groups = await visibleGroups(c, u);
+  return c.json({
+    emails: results.map((r) => r.email),
+    groups: groups.map((g) => ({ id: g.id, name: g.name, is_owner: g.is_owner, owner_email: g.owner_email, member_count: g.members.length })),
+  });
+});
+
 app.get("/api/groups", async (c) => {
   const u = requireUser(c);
   if (u instanceof Response) return u;
@@ -630,8 +686,10 @@ app.get("/", async (c) => {
   const next = c.req.query("next");
   if (next && safeNext(next) !== "/") return c.redirect(safeNext(next));
   const { mine, shared } = await listDocs(c, u);
-  return c.html(homePage(u, mine, shared, origin(c)));
+  return c.html(homePage(u, mine, shared, await sharesByDoc(c, u.id)));
 });
+
+app.get("/help", (c) => c.html(helpPage(c.get("user"), origin(c))));
 
 app.get("/d/:id", async (c) => {
   const u = c.get("user");
@@ -644,17 +702,8 @@ app.get("/d/:id", async (c) => {
   return c.html(viewerPage(u, d));
 });
 
-app.get("/docs/:id", async (c) => {
-  const u = c.get("user");
-  if (!u) return loginRedirect(c);
-  const d = await getDoc(c.env.DB, c.req.param("id"));
-  if (!d || d.owner_id !== u.id) {
-    return c.html(messagePage("見つかりません", "共有設定を開けるのは HTML のオーナーだけです。", u), 404);
-  }
-  const shares = await sharesOf(c, d.id);
-  const groups = await visibleGroups(c, u);
-  return c.html(docSettingsPage(u, d, shares, groups, origin(c)));
-});
+// 旧・共有設定ページ。共有は閲覧ページのダイアログに移した
+app.get("/docs/:id", (c) => c.redirect(`/d/${encodeURIComponent(c.req.param("id"))}`, 301));
 
 app.get("/groups", async (c) => {
   const u = c.get("user");
