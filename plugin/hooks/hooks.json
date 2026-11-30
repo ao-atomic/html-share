@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v html-share >/dev/null 2>&1 && html-share hook || true"
+          }
+        ]
+      }
+    ]
+  }
+}

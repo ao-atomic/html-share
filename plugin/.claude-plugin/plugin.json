@@ -1,0 +1,10 @@
+{
+  "name": "html-share",
+  "displayName": "HTML Share",
+  "version": "0.1.0",
+  "description": "作った HTML を html-share CLI でメールアドレス・グループに共有するスキルと、push 済みファイルを直したら自動で送る hook",
+  "author": {
+    "name": "ao-atomic"
+  },
+  "keywords": ["html", "share"]
+}

@@ -1,0 +1,4 @@
+# cp .dev.vars.example .dev.vars してローカル開発で使う
+DEV_SHOW_LOGIN_LINK=true
+UPLOADER_DOMAINS=*
+# RESEND_API_KEY=re_xxx   # 未設定ならログインリンクは console.log と画面に出る

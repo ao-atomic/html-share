@@ -1,0 +1,14 @@
+{
+  "name": "html-share",
+  "description": "HTML をメールアドレス・グループに共有する html-share を Claude Code から使うためのプラグイン",
+  "owner": {
+    "name": "ao-atomic"
+  },
+  "plugins": [
+    {
+      "name": "html-share",
+      "source": "./plugin",
+      "description": "作った HTML を html-share で共有し、直すたびに閲覧者の画面を自動で更新する"
+    }
+  ]
+}
